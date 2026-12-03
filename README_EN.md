@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.3.0-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.4.0-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -23,6 +23,16 @@ traceable path back to the original source.
 > which covers secrets, sources, verification, and troubleshooting in order.
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
+
+## What's New in 0.4.0
+
+- **Intel and deals board**: every brief now carries up to two source-linked intel items and four lawful deals. Intel separates fact, Po's judgment and verification status; deals state the offer, eligibility, expiry, verification and compliance boundary.
+- **Deduplicated daily report**: stories already covered by intel no longer repeat as “Today's Lead”; remaining stories are grouped under “More Signals”. Intel keeps the “Try it today” action and is written into the Markdown edition. Email, Feishu, WeCom, DingTalk and Telegram share the same editorial order.
+- **Strict compliance filter**: only publicly offered, source-backed free tiers, trials, discounts, student/education offers, beta access and open-source licences are eligible. Shared accounts, shared VIP memberships, region switching, paywall bypasses, cracked tools, account top-ups and bulk registration are excluded.
+- **Honest empty states**: when no reliable intel or lawful deal exists, the web app and push messages say so instead of inventing an offer.
+- **Every channel in sync**: the web app, Feishu, WeCom, DingTalk, Telegram and email all render the new board. The server re-checks model output against known source URLs and prohibited terms, then falls back to deterministic generation if needed.
+
+Git tag: `v0.4.0`.
 
 ## What's New in 0.3.0
 
@@ -88,6 +98,7 @@ GitHub, Telegram, WeChat RSS bridges, and newsletters. Most aggregators stop at
 | Deduplication | canonical URLs, SHA-256 content hashes, SimHash buckets, title Jaccard, model event merge |
 | Scoring | 0–100 editorial rubric with hard caps for non-AI, rumors, missing links, and stale content |
 | Briefs | Plain-language Chinese and English editions plus a creator board: each idea includes a hook, distinct angle, format, evidence and counterpoint |
+| Intel & deals | Up to two intel items and four publicly offered, lawful deals per brief, with verification, eligibility, expiry and compliance notes; gray-market paths and sourceless offers are dropped |
 | Taste | Daily judgment on what to bet on, what is evidence-only and what to decline; separates facts from judgments and records transferable lessons |
 | Resilience | Configurable model timeout/retries, deterministic digest fallback, and story-specific creator angles when the model is unavailable |
 | Action plan | Tree-of-Thoughts generates 3–5 candidates ranked by impact, feasibility, speed and confidence; score summaries are visible in the brief |
@@ -105,6 +116,20 @@ and one watch item; every recommendation links back to evidence. The UI exposes
 the auditable scoring summary without revealing hidden reasoning.
 
 ![Po Radar action plan](docs/assets/action-plan.png)
+
+### Intel and Lawful Deals
+
+The intel board is not another headline list. It pulls only from collected
+stories, separates what happened from Po's judgment, and states how well the
+claim is supported.
+
+The deals board accepts only publicly offered, lawful, source-backed free
+tiers, trials, discounts, student/education offers, beta access and
+open-source licences. Each item states eligibility, deadline, verification and
+compliance boundaries. Shared accounts, shared VIP memberships, region
+switching, paywall bypasses, cracked software, account top-ups, bulk
+registration and trial abuse never enter the brief. If no qualified offer
+exists, the UI shows an honest empty state.
 
 ## Source Coverage
 
@@ -146,9 +171,9 @@ Score: 0–100 editorial rubric + deterministic hard caps
         └── score ≥ 90 + confidence ≥ 0.80 → alert
         │
         ▼
-Editor model → plain-language brief + creator board + taste memo + Tree-of-Thoughts action plan
+Editor model → plain-language brief + creator board + taste memo + intel/deals + Tree-of-Thoughts action plan
         │
-        ├── model timeout → deterministic fallback brief + varied creator board
+        ├── model timeout / suspicious output → deterministic fallback, compliance filter and varied creator board
         └── success → real-model bilingual brief
         │
         ▼
@@ -332,10 +357,12 @@ PUBLIC_SITE_URL=https://anthonyhann.github.io/ai-news-rss
 `[delivery.feishu] enabled = true` is already set. For other channels, enable
 their sections and provide the matching URL, token, or SMTP values.
 
-Daily pushes use **A · Po Morning Letter**: a 60-second brief, today's lead,
-two more signals, the ToT action, and a link to the full brief. Feishu receives
-an interactive card; WeCom and DingTalk receive Markdown; Telegram receives
-HTML; email receives one merged bilingual 600px HTML edition. `PUBLIC_SITE_URL`
+Daily pushes use **A · Po Morning Letter**: a 60-second brief, intel and lawful
+deals, today's lead or more signals, the ToT action, and a link to the full
+brief. Stories already covered by intel are removed from “Today's Lead” and
+remaining stories are grouped under “More Signals”. Feishu receives an
+interactive card; WeCom and DingTalk receive Markdown; Telegram receives HTML;
+email receives one merged bilingual 600px HTML edition. `PUBLIC_SITE_URL`
 builds the “open full brief” links, can be overridden by a repository variable
 in Actions, and falls back to this project's Pages URL.
 
@@ -408,8 +435,11 @@ Important `[pipeline]` settings:
 - `languages`: brief languages.
 
 Prompts live in `config/prompts/`. Changes to `score.md`, `dedup.md`,
-`brief.md`, or `action.md` affect the next model call; test with fixtures or a
-single source before a full run.
+`brief.md`, `opportunities.md` or `action.md` affect the next model call; test
+with fixtures or a single source before a full run. `opportunities.md`
+explicitly bans shared accounts, region switching, paywall bypasses, account
+top-ups and bulk registration, and requires an empty deals array when no
+reliable offer exists.
 
 ### 7. Verification order
 
@@ -584,7 +614,7 @@ web/                 React/Vite dashboard
 browser-worker/      Playwright X List worker
 config/sources/      YAML source catalog
 config/profiles/     editorial profiles and weights
-config/prompts/      scoring, brief, dedup, and action prompts
+config/prompts/      scoring, brief, dedup, intel/deals, and action prompts
 migrations/          SQLite schema
 tests/fixtures/      deterministic fixture data
 scripts/             Actions state restore/save
@@ -604,7 +634,9 @@ docker build --check .
 ```
 
 The fixture pipeline is deterministic: eight raw items produce seven stories
-after deduplication, a 93-point top signal, and four bilingual briefs.
+after deduplication, a 93-point top signal, and four bilingual briefs. Each
+brief JSON includes `opportunity_pack`; tests verify that lawful offers survive
+and gray-market paths are removed.
 
 ## Contributing
 

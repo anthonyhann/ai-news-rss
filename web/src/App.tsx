@@ -1,7 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { loadBrief, loadFeed } from "./data";
 import PoAvatar from "./PoAvatar";
-import type { Brief, BriefSummary, CreatorPack, FeedPayload, Lang, Story, TasteMemo } from "./types";
+import type {
+  Brief,
+  BriefSummary,
+  CreatorPack,
+  FeedPayload,
+  Lang,
+  OpportunityPack,
+  Story,
+  TasteMemo,
+} from "./types";
 
 type View = "today" | "briefs" | "sources" | "alerts" | "archive" | "about";
 
@@ -649,6 +658,7 @@ function Briefs(props: {
         ? selected.creator_pack
         : fallbackCreatorPack(selected);
     const tasteMemo = selected.taste_memo ?? fallbackTasteMemo(selected, creatorPack);
+    const opportunityPack = selected.opportunity_pack ?? fallbackOpportunityPack(selected);
     const showActionPlan =
       !!selected.action_plan &&
       (briefLanguage === "zh" ||
@@ -673,6 +683,7 @@ function Briefs(props: {
               <p key={`${line}-${index}`}><span>{String(index + 1).padStart(2, "0")}</span>{localizedBriefCopy(line, briefLanguage)}</p>
             ))}
           </div>
+          <OpportunityBoard pack={opportunityPack} lang={briefLanguage} t={t} />
           {creatorPack.angles.length > 0 && (
             <CreatorBoard pack={creatorPack} lang={briefLanguage} t={t} />
           )}
@@ -932,6 +943,291 @@ function TasteMemoBoard({ memo, lang, t }: { memo: TasteMemo; lang: Lang; t: (zh
       </div>
     </section>
   );
+}
+
+function OpportunityBoard({ pack, lang, t }: { pack: OpportunityPack; lang: Lang; t: (zh: string, en: string) => string }) {
+  const intelCount = pack.intel.length;
+  const dealCount = pack.deals.length;
+  return (
+    <section className="opportunity-board" aria-labelledby="opportunity-title">
+      <div className="opportunity-head">
+        <div>
+          <span className="eyebrow">{t("今日情报与羊毛", "TODAY'S INTEL & DEALS")}</span>
+          <h3 id="opportunity-title">
+            {t("能用的信息，顺手可领的合法优惠", "Useful intel and lawful offers, without gray tricks")}
+          </h3>
+          <p>{localizedText(pack.note_zh, pack.note_en, lang)}</p>
+        </div>
+        <div className="opportunity-counts" aria-label={t("内容数量", "Item counts")}>
+          <span><b>{intelCount}</b>{t("情报", " intel")}</span>
+          <span><b>{dealCount}</b>{t("羊毛", " deals")}</span>
+        </div>
+      </div>
+
+      <div className="opportunity-grid">
+        <div className="opportunity-column">
+          <div className="opportunity-label">
+            <span className="opportunity-mark">◎</span>
+            <span>{t("情报", "INTEL")}</span>
+            <b>{intelCount} {t("条", "items")}</b>
+          </div>
+          {intelCount > 0 ? pack.intel.map((item, index) => (
+            <article className="intel-card" key={`${item.story_id}-${index}`}>
+              <div className="intel-topline">
+                <span className="creator-index">{String(index + 1).padStart(2, "0")}</span>
+                <span className={`source-badge ${item.source_url ? "is-linked" : ""}`}>
+                  {item.source_url ? t("来源可追溯", "SOURCE LINKED") : t("待补来源", "SOURCE NEEDED")}
+                </span>
+              </div>
+              <h4>{localizedText(item.title_zh, item.title_en, lang)}</h4>
+              <p className="intel-fact">{localizedText(item.fact_zh, item.fact_en, lang)}</p>
+              <div className="intel-judgment">
+                <span>{t("Po 的判断", "PO'S READ")}</span>
+                <p>{localizedText(item.judgment_zh, item.judgment_en, lang)}</p>
+              </div>
+              <div className="opportunity-source">
+                {item.source_url ? (
+                  <a href={item.source_url} target="_blank" rel="noreferrer">
+                    {item.source_name || t("查看原文", "Open source")} ↗
+                  </a>
+                ) : (
+                  <span>{t("暂无原文链接", "No source link")}</span>
+                )}
+                <small>{localizedText(item.verification_zh, item.verification_en, lang)}</small>
+              </div>
+            </article>
+          )) : (
+            <div className="opportunity-empty">
+              {t("今天没有足够扎实的情报，不硬凑。", "Not enough well-sourced intel today. No padding.")}
+            </div>
+          )}
+        </div>
+
+        <div className="opportunity-column deal-column">
+          <div className="opportunity-label">
+            <span className="opportunity-mark deal-mark">✦</span>
+            <span>{t("羊毛", "DEALS")}</span>
+            <b>{dealCount} {t("条", "items")}</b>
+          </div>
+          {dealCount > 0 ? pack.deals.map((deal, index) => (
+            <article className="deal-card" key={`${deal.source_url}-${index}`}>
+              <div className="deal-topline">
+                <span className="deal-gift">✦</span>
+                <div>
+                  <span className="deal-kicker">{t("公开合法优惠", "LAWFUL OFFER")}</span>
+                  <h4>{localizedText(deal.title_zh, deal.title_en, lang)}</h4>
+                </div>
+              </div>
+              <p className="deal-offer">{localizedText(deal.offer_zh, deal.offer_en, lang)}</p>
+              <div className="deal-meta">
+                <div>
+                  <span>{t("谁可以领", "ELIGIBILITY")}</span>
+                  <p>{localizedText(deal.eligibility_zh, deal.eligibility_en, lang)}</p>
+                </div>
+                <div>
+                  <span>{t("截止时间", "EXPIRY")}</span>
+                  <p>{localizedText(deal.expiry_zh, deal.expiry_en, lang)}</p>
+                </div>
+              </div>
+              <p className="deal-verification">{localizedText(deal.verification_zh, deal.verification_en, lang)}</p>
+              <p className="deal-risk">
+                <b>{t("合规边界", "COMPLIANCE")} · </b>
+                {localizedText(deal.risk_zh, deal.risk_en, lang)}
+              </p>
+              {deal.source_url ? (
+                <a className="deal-link" href={deal.source_url} target="_blank" rel="noreferrer">
+                  {deal.source_name || t("官方页面", "Official page")} · {t("查看官方页面", "Open official page")} ↗
+                </a>
+              ) : (
+                <span className="deal-link is-disabled">{t("来源链接缺失", "Source link missing")}</span>
+              )}
+            </article>
+          )) : (
+            <div className="opportunity-empty deal-empty">
+              <span className="empty-gift">✦</span>
+              <strong>{t("今天没有合规羊毛", "No compliant deal today")}</strong>
+              <p>{t("宁缺毋滥：共享账号、改区、绕过付费墙等灰产路径一律不收录。", "No padding with shared accounts, region switching or paywall bypasses.")}</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function fallbackOpportunityPack(brief: Brief): OpportunityPack {
+  const seen = new Set<string>();
+  const signals = [...brief.top_signals, ...brief.sections.flatMap((section) => section.items)]
+    .filter((item) => {
+      if (seen.has(item.story_id)) return false;
+      seen.add(item.story_id);
+      return true;
+    })
+    .sort((a, b) => b.score - a.score);
+  const intel = signals
+    .filter((item) => !isProhibitedOfferText(signalEvidence(item)))
+    .slice(0, 2)
+    .map((item) => {
+      const source = item.sources?.find((candidate) => candidate.url);
+      const verification = verificationCopy(source?.tier, item.sources?.length ?? 0);
+      return {
+        story_id: item.story_id,
+        title_zh: item.title_zh || item.title_en,
+        title_en: item.title_en || item.title_zh,
+        fact_zh: item.summary_zh || item.summary_en || item.title_zh,
+        fact_en: item.summary_en || item.summary_zh || item.title_en,
+        judgment_zh: item.why_it_matters || "先看它是否改变一个具体工作步骤；如果只是发布信息，先留在观察区。",
+        judgment_en: item.why_it_matters_en || "Check whether it removes a concrete step from a real workflow. If it is only an announcement, keep watching.",
+        verification_zh: verification.zh,
+        verification_en: verification.en,
+        source_name: source?.source_name ?? "",
+        source_url: source?.url ?? "",
+      };
+    });
+  const deals = signals.flatMap((item) => {
+    const source = item.sources?.find((candidate) => candidate.url);
+    if (!source?.url) return [];
+    const evidence = signalEvidence(item);
+    if (isProhibitedOfferText(evidence) || !isLegitimateOfferText(signalOfferSignal(item))) return [];
+    const eligibility = offerEligibilityCopy(evidence, "zh");
+    const expiry = offerExpiryCopy(evidence, "zh");
+    const verification = verificationCopy(source.tier, item.sources?.length ?? 0);
+    return [{
+      title_zh: item.title_zh || item.title_en,
+      title_en: item.title_en || item.title_zh,
+      offer_zh: item.summary_zh || item.title_zh,
+      offer_en: item.summary_en || item.title_en,
+      eligibility_zh: eligibility,
+      eligibility_en: offerEligibilityCopy(evidence, "en"),
+      expiry_zh: expiry,
+      expiry_en: offerExpiryCopy(evidence, "en"),
+      verification_zh: verification.zh,
+      verification_en: verification.en,
+      risk_zh: "仅限公开合法优惠。请勿使用共享账号、改区、绕过付费墙或其他违反服务条款的方式。",
+      risk_en: "Public, lawful offers only. Never use shared accounts, region switching, paywall bypasses or any method that violates the provider's terms.",
+      source_name: source.source_name,
+      source_url: source.url,
+    }];
+  }).slice(0, 4);
+  return {
+    intel,
+    deals,
+    note_zh: "只收录公开合法、能回到来源的免费额度、试用、折扣或开源许可；共享账号、改区、绕过付费墙等灰产路径一律不收。",
+    note_en: "Only publicly offered, lawful, source-backed free tiers, trials, discounts and open-source licences are included. Shared accounts, region switching and paywall bypasses are never accepted.",
+  };
+}
+
+const PROHIBITED_OFFER_TERMS = [
+  "共享账号", "共享会员", "账号共享", "合租", "拼车", "改区", "土区", "跨区",
+  "切换商店", "绕过付费墙", "绕过地区", "绕过限制", "破解", "盗版", "白嫖",
+  "黑卡", "代充", "灰产", "薅羊毛脚本", "批量注册", "滥用试用", "shared account",
+  "account sharing", "shared vip", "region switch", "bypass paywall", "bypass region",
+  "geo-restriction bypass", "cracked", "pirated", "stolen account", "fake account",
+  "referral fraud", "trial abuse",
+];
+
+const LEGITIMATE_OFFER_TERMS = [
+  "free tier", "free plan", "free trial", "free credit", "free credits", "trial credits",
+  "no cost", "at no cost", "open source", "open-source", "mit license", "apache license",
+  "beta access", "public beta", "waitlist", "student plan", "education plan", "discount",
+  "coupon", "promo code", "limited-time offer", "free for a month", "free month",
+  "free usage", "free version", "免费版", "免费套餐", "免费额度", "免费试用",
+  "免费层", "免费使用", "限时免费", "免费领取", "公测", "内测", "开放试用", "开放注册",
+  "学生优惠", "教育优惠", "学生版", "开源许可", "开源许可证", "限时折扣", "限时优惠",
+  "优惠券", "折扣码", "体验金", "赠送", "首月免费", "一个月免费", "免费一个月",
+];
+
+function signalEvidence(item: Brief["sections"][number]["items"][number]) {
+  return [
+    item.title_zh,
+    item.title_en,
+    item.summary_zh,
+    item.summary_en,
+    item.why_it_matters,
+    item.why_it_matters_en,
+    item.user_tip_zh,
+    item.user_tip_en,
+    ...(item.sources ?? []).flatMap((source) => [source.title, source.excerpt ?? ""]),
+  ].join(" ").toLowerCase();
+}
+
+function signalOfferSignal(item: Brief["sections"][number]["items"][number]) {
+  return [
+    item.title_zh,
+    item.title_en,
+    item.summary_zh,
+    item.summary_en,
+  ].join(" ").toLowerCase();
+}
+
+function hasAnyOfferTerm(text: string, terms: string[]) {
+  return terms.some((term) => text.includes(term));
+}
+
+function isProhibitedOfferText(text: string) {
+  return hasAnyOfferTerm(text.toLowerCase(), PROHIBITED_OFFER_TERMS);
+}
+
+function isLegitimateOfferText(text: string) {
+  return hasAnyOfferTerm(text.toLowerCase(), LEGITIMATE_OFFER_TERMS);
+}
+
+function verificationCopy(tier: number | undefined, sourceCount: number) {
+  if (tier === 1 && sourceCount > 1) {
+    return {
+      zh: "官方一手来源，并有其他来源交叉；关键细节仍以原文为准。",
+      en: "First-party source with cross-coverage; key details still need to be checked in the original.",
+    };
+  }
+  if (tier === 1) {
+    return {
+      zh: "已回到官方一手来源；关键数字和条款仍以原文为准。",
+      en: "Checked against a first-party source; key figures and terms still need to be read in the original.",
+    };
+  }
+  if (sourceCount > 1) {
+    return {
+      zh: "已附多个公开来源；细节仍需交叉复核。",
+      en: "Multiple public sources are attached; details still need cross-checking.",
+    };
+  }
+  return {
+    zh: "已附单一公开来源；尚未获得第二来源验证。",
+    en: "One public source is attached; it has not yet been independently corroborated.",
+  };
+}
+
+function offerEligibilityCopy(evidence: string, lang: Lang) {
+  if (hasAnyOfferTerm(evidence, ["student", "education", "学生", "教育"])) {
+    return lang === "zh"
+      ? "需使用官方认可的学生或教育身份，并按活动页完成验证。"
+      : "Requires a student or education identity accepted by the provider and verification on the official offer page.";
+  }
+  if (hasAnyOfferTerm(evidence, ["open source", "open-source", "开源", "mit license", "apache license"])) {
+    return lang === "zh"
+      ? "需遵守对应开源许可证；商用、修改和再分发前请核对条款。"
+      : "Subject to the applicable open-source licence; check the terms before commercial use, modification or redistribution.";
+  }
+  if (hasAnyOfferTerm(evidence, ["beta", "waitlist", "公测", "内测", "候补", "开放注册"])) {
+    return lang === "zh"
+      ? "需按官方流程申请或加入候补；名额、地区和账号资格可能受限。"
+      : "Apply through the official process or waitlist; availability, region and account eligibility may be limited.";
+  }
+  return lang === "zh"
+    ? "以官方活动页的账号、地区、期限和资格要求为准。"
+    : "Check the account, region, deadline and eligibility requirements on the official offer page.";
+}
+
+function offerExpiryCopy(evidence: string, lang: Lang) {
+  const limited = hasAnyOfferTerm(evidence, ["limited time", "deadline", "expires", "限时", "截止", "至202"]);
+  if (limited) {
+    return lang === "zh"
+      ? "限时活动；具体截止时间以官方页面为准。"
+      : "Time-limited offer; confirm the exact deadline on the official page.";
+  }
+  return lang === "zh"
+    ? "原文未注明明确截止时间，领取前请查看官方页面。"
+    : "No explicit deadline is stated in the source; check the official page before claiming.";
 }
 
 function fallbackCreatorPack(brief: Brief): CreatorPack {

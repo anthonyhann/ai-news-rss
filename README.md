@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.3.0-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.4.0-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -15,6 +15,16 @@ Po Radar 是一个自托管的 AI 情报台，由原创陪伴角色 **Po** 担�
 > 第一次部署建议直接阅读 [配置 SOP](#配置-sop)，按顺序完成密钥、信源、验收和排障。
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
+
+## 0.4.0 更新
+
+- **情报与羊毛板块**：每份简报新增最多 2 条“情报”和最多 4 条“羊毛”。情报写清事实、Po 的判断与来源可追溯状态；羊毛写清提供什么、谁可以领、截止时间、核验状态和合规边界。
+- **日报同步去重**：情报已覆盖的头条不再重复出现，剩余内容合并为“更多信号”；情报保留“今天可以怎么用”，并同步写入 Markdown 正文。邮件、飞书、企业微信、钉钉和 Telegram 使用同一编辑顺序。
+- **严格合规过滤**：只收录公开合法、能回到来源的免费额度、试用、折扣、学生/教育优惠、公测资格或开源许可。共享账号、共享 VIP、改区、绕过付费墙、破解、代充、批量注册等灰产路径一律排除。
+- **宁缺毋滥**：没有足够可靠的情报或许可证明确的羊毛时，页面与推送显示诚实的空状态，不为了填栏目编造优惠。
+- **全渠道同步**：网页、飞书、企业微信、钉钉、Telegram 和邮件都会展示情报/羊毛；模型返回可疑链接或灰产内容时，服务端会二次清洗并回退到规则生成。
+
+对应 Git tag：`v0.4.0`。
 
 ## 0.3.0 更新
 
@@ -62,6 +72,7 @@ AI 信息散落在实验室博客、X、YouTube、Reddit、Hacker News、GitHub�
 | 去重 | 规范化 URL、SHA-256 内容哈希、SimHash 分桶、标题 Jaccard、模型事件合并 |
 | 评分 | 0–100 编辑评分，含非 AI、传言、无原文链接、过期内容的硬上限 |
 | 简报 | 面向普通 AI 用户的中英双语解读 + 每日创作板：发生了什么、跟你有什么关系、今天可以怎么用；每个选题附钩子、独特角度、适合形式、可引用素材和反方提醒 |
+| 情报/羊毛 | 每日最多 2 条情报和 4 条公开合法优惠；标注核验状态、资格、截止时间和合规边界，灰产路径与无来源优惠直接丢弃 |
 | 品味 | 按“什么值得下注、什么只能当证据、什么应该放弃”做每日判断，区分事实与判断，并沉淀可迁移经验 |
 | 容错 | 模型超时/重试可配置，Digest 失败时自动降级生成；创作板按新闻类型生成差异化角度 |
 | 行动 | 思维树生成 3–5 个候选行动，按影响、可行性、见效速度、置信度选择；候选评分在简报中公开可见 |
@@ -76,6 +87,12 @@ AI 信息散落在实验室博客、X、YouTube、Reddit、Hacker News、GitHub�
 每日简报不只给结论，还会保留候选行动与四维评分摘要。系统选择一个主行动、两个可逆实验和一个观察项，每条建议都能回到证据链接；界面只展示可审计的评分摘要，不暴露隐藏推理。
 
 ![Po Radar action plan](docs/assets/action-plan.png)
+
+### 情报与羊毛
+
+“情报”不是另一份新闻摘要：它只从已采集的故事中提炼事实、对普通人的判断和来源状态，并明确哪些数字仍要回原文核对。
+
+“羊毛”只接受公开、合法、来源可追溯的免费额度、试用、折扣、学生/教育优惠、公测资格或开源许可。每条都必须写清资格、截止时间、核验状态和合规边界；共享账号、共享 VIP、改区、绕过付费墙、破解、代充、批量注册、利用试用漏洞等路径不会进入简报。没有合格线索时显示空状态，不用可疑优惠凑数。
 
 ## 信源覆盖
 
@@ -112,9 +129,9 @@ Score：0–100 编辑评分 + 确定性硬上限
         └── ≥90 分且置信度 ≥0.80 → 即时告警
         │
         ▼
-Editor model → 人话解读 + 每日创作板 + 品味判断 + 思维树行动建议
+Editor model → 人话解读 + 每日创作板 + 品味判断 + 情报/羊毛 + 思维树行动建议
         │
-        ├── 模型超时 → 确定性降级简报与差异化创作板
+        ├── 模型超时/可疑内容 → 确定性降级简报、合规过滤与差异化创作板
         └── 正常完成 → 真实模型双语简报
         │
         ▼
@@ -272,7 +289,7 @@ PUBLIC_SITE_URL=https://anthonyhann.github.io/ai-news-rss
 
 `config/app.toml` 已设置 `[delivery.feishu] enabled = true`。启用其他渠道时，分别设置对应 `enabled = true` 并配置 `.env` 中的 URL、Token 或 SMTP 参数。
 
-简报统一采用 **A · Po 晨读信**：60 秒摘要 → 今日头条 → 再看两条 → ToT 今日行动 → 完整简报入口。飞书发送交互卡片，企业微信/钉钉发送 Markdown，Telegram 发送 HTML，邮件发送中英合并在同一封的 600px 响应式 HTML。`PUBLIC_SITE_URL` 用于生成卡片与邮件里的“看完整简报”链接；Actions 中可用仓库变量覆盖，未设置时回落到本项目 Pages 地址。
+简报统一采用 **A · Po 晨读信**：60 秒摘要 → 情报/羊毛 → 今日头条/更多信号 → ToT 今日行动 → 完整简报入口。情报已覆盖的头条会自动去重，不会在“今日头条”重复出现；剩余信号合并为“更多信号”。飞书发送交互卡片，企业微信/钉钉发送 Markdown，Telegram 发送 HTML，邮件发送中英合并在同一封的 600px 响应式 HTML。`PUBLIC_SITE_URL` 用于生成卡片与邮件里的“看完整简报”链接；Actions 中可用仓库变量覆盖，未设置时回落到本项目 Pages 地址。
 
 可选连通性测试：
 
@@ -337,7 +354,7 @@ cargo run -- sources reset example-ai-blog
 - `dedup_days`、`simhash_hamming`、`title_jaccard`：跨天去重严格度。
 - `languages`：简报语言列表。
 
-提示词在 `config/prompts/`。修改 `score.md`、`dedup.md`、`brief.md` 或 `action.md` 会影响下一次模型调用；建议先在 fixture 或单源采集中验证，再跑全量。
+提示词在 `config/prompts/`。修改 `score.md`、`dedup.md`、`brief.md`、`opportunities.md` 或 `action.md` 会影响下一次模型调用；建议先在 fixture 或单源采集中验证，再跑全量。`opportunities.md` 明确禁止共享账号、改区、绕过付费墙、代充、批量注册等灰产路径，并要求没有可靠线索时返回空数组。
 
 ### 7. 启动与验收
 
@@ -483,7 +500,7 @@ web/                 React/Vite 仪表盘
 browser-worker/      Playwright X List worker
 config/sources/      YAML 信源目录
 config/profiles/     编辑 profile 和权重
-config/prompts/      评分、简报、去重、行动提示词
+config/prompts/      评分、简报、去重、情报/羊毛、行动提示词
 migrations/          SQLite schema
 tests/fixtures/      确定性 fixture 数据
 scripts/             Actions state restore/save
@@ -502,7 +519,7 @@ pnpm --dir browser-worker exec node --check playwright-x.mjs
 docker build --check .
 ```
 
-Fixture 链路是确定性的：8 条原始信息去重后得到 7 个 story，最高分 93，生成 4 份中英双语简报。
+Fixture 链路是确定性的：8 条原始信息去重后得到 7 个 story，最高分 93，生成 4 份中英双语简报；`opportunity_pack` 会随简报 JSON 输出，测试同时验证合法优惠保留与灰产路径剔除。
 
 ## 贡献
 

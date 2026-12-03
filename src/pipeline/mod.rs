@@ -7,9 +7,10 @@ use uuid::Uuid;
 
 use crate::config::AppConfig;
 use crate::dedup::{new_story, story_source_from_item};
-use crate::llm::{EventRelation, LlmProvider, MockLlm, OpenAiLlm};
+use crate::llm::{EventRelation, LlmProvider, MockLlm, OpenAiLlm, sync_brief_markdown};
 use crate::models::{
-    CreatorPack, FeedPayload, RawItem, RunStats, Score, SourceKind, SourceSpec, Story, TasteMemo,
+    CreatorPack, FeedPayload, OpportunityPack, RawItem, RunStats, Score, SourceKind, SourceSpec,
+    Story, TasteMemo,
 };
 use crate::notify;
 use crate::sources;
@@ -256,6 +257,7 @@ impl Pipeline {
             self.store.save_action_plan(&date, &action_plan).await?;
             self.write_actions_public(&action_plan)?;
             let taste_memo = self.write_taste_memo_or_fallback(&date, &top).await?;
+            let opportunity_pack = self.write_opportunity_pack_or_fallback(&date, &top).await?;
             let mut brief_count = 0usize;
             let mut briefs = Vec::new();
             let mut creator_pack: Option<CreatorPack> = None;
@@ -275,6 +277,8 @@ impl Pipeline {
                     creator_pack_loaded = true;
                 }
                 brief.taste_memo = taste_memo.clone();
+                brief.opportunity_pack = opportunity_pack.clone();
+                sync_brief_markdown(&mut brief);
                 self.store.save_brief(&brief).await?;
                 self.write_brief_public(&brief)?;
                 briefs.push(brief);
@@ -303,6 +307,7 @@ impl Pipeline {
         self.store.save_action_plan(&date, &action_plan).await?;
         self.write_actions_public(&action_plan)?;
         let taste_memo = self.write_taste_memo_or_fallback(&date, &top).await?;
+        let opportunity_pack = self.write_opportunity_pack_or_fallback(&date, &top).await?;
         let mut run = RunStats {
             id: Uuid::new_v4().to_string(),
             started_at,
@@ -330,6 +335,8 @@ impl Pipeline {
                 creator_pack_loaded = true;
             }
             brief.taste_memo = taste_memo.clone();
+            brief.opportunity_pack = opportunity_pack.clone();
+            sync_brief_markdown(&mut brief);
             self.store.save_brief(&brief).await?;
             self.write_brief_public(&brief)?;
             briefs.push(brief);
@@ -368,6 +375,21 @@ impl Pipeline {
             Err(error) => {
                 tracing::warn!(%error, "taste memo failed; using deterministic fallback");
                 MockLlm::new().write_taste_memo(date, top).await
+            }
+        }
+    }
+
+    async fn write_opportunity_pack_or_fallback(
+        &self,
+        date: &str,
+        top: &[Story],
+    ) -> Result<Option<OpportunityPack>> {
+        match self.llm.write_opportunity_pack(date, top).await {
+            Ok(Some(pack)) => Ok(Some(pack)),
+            Ok(None) => MockLlm::new().write_opportunity_pack(date, top).await,
+            Err(error) => {
+                tracing::warn!(%error, "opportunity pack failed; using deterministic fallback");
+                MockLlm::new().write_opportunity_pack(date, top).await
             }
         }
     }

@@ -472,6 +472,76 @@ pub struct TasteMemo {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct IntelItem {
+    #[serde(default)]
+    pub story_id: String,
+    #[serde(default)]
+    pub title_zh: String,
+    #[serde(default)]
+    pub title_en: String,
+    #[serde(default)]
+    pub fact_zh: String,
+    #[serde(default)]
+    pub fact_en: String,
+    #[serde(default)]
+    pub judgment_zh: String,
+    #[serde(default)]
+    pub judgment_en: String,
+    #[serde(default)]
+    pub verification_zh: String,
+    #[serde(default)]
+    pub verification_en: String,
+    #[serde(default)]
+    pub source_name: String,
+    #[serde(default)]
+    pub source_url: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct DealItem {
+    #[serde(default)]
+    pub title_zh: String,
+    #[serde(default)]
+    pub title_en: String,
+    #[serde(default)]
+    pub offer_zh: String,
+    #[serde(default)]
+    pub offer_en: String,
+    #[serde(default)]
+    pub eligibility_zh: String,
+    #[serde(default)]
+    pub eligibility_en: String,
+    #[serde(default)]
+    pub expiry_zh: String,
+    #[serde(default)]
+    pub expiry_en: String,
+    #[serde(default)]
+    pub verification_zh: String,
+    #[serde(default)]
+    pub verification_en: String,
+    #[serde(default)]
+    pub risk_zh: String,
+    #[serde(default)]
+    pub risk_en: String,
+    #[serde(default)]
+    pub source_name: String,
+    #[serde(default)]
+    pub source_url: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct OpportunityPack {
+    #[serde(default)]
+    pub intel: Vec<IntelItem>,
+    #[serde(default)]
+    pub deals: Vec<DealItem>,
+    #[serde(default)]
+    pub note_zh: String,
+    #[serde(default)]
+    pub note_en: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct Brief {
     pub schema_version: u32,
     pub date: String,
@@ -487,6 +557,8 @@ pub struct Brief {
     pub creator_pack: Option<CreatorPack>,
     #[serde(default)]
     pub taste_memo: Option<TasteMemo>,
+    #[serde(default)]
+    pub opportunity_pack: Option<OpportunityPack>,
     #[serde(default)]
     pub markdown: String,
     #[serde(default)]

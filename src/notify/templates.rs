@@ -10,8 +10,20 @@ pub fn digest_subject(brief: &Brief) -> String {
 
 pub fn feishu_digest_card(brief: &Brief) -> Value {
     let signals = signals(brief);
-    let lead = signals.first().copied();
-    let quick = signals.iter().skip(1).take(2).copied().collect::<Vec<_>>();
+    let opportunity_ids = opportunity_intel_story_ids(brief);
+    let has_intel = !opportunity_ids.is_empty();
+    let remaining = signals_excluding(&signals, &opportunity_ids);
+    let lead = if has_intel {
+        None
+    } else {
+        signals.first().copied()
+    };
+    let quick = if has_intel {
+        remaining.iter().take(3).copied().collect::<Vec<_>>()
+    } else {
+        signals.iter().skip(1).take(2).copied().collect::<Vec<_>>()
+    };
+    let quick_start = if has_intel { 1 } else { 2 };
     let summary = executive_summary(brief, &signals);
     let brief_url = public_brief_url();
 
@@ -31,6 +43,68 @@ pub fn feishu_digest_card(brief: &Brief) -> Value {
             "content": format!("**{}**\n{}", section_label(brief, "60 秒版", "60-SECOND BRIEF"), summary)
         }),
     ];
+
+    if let Some(opportunity) = opportunity_markdown(brief) {
+        elements.push(json!({"tag": "hr"}));
+        elements.push(json!({"tag": "markdown", "content": opportunity}));
+    }
+
+    if let Some(item) = lead {
+        elements.push(json!({"tag": "hr"}));
+        let tip_line = if user_tip(item, brief).is_empty() {
+            String::new()
+        } else {
+            format!(
+                "\n\n**{}** {}",
+                section_label(brief, "今天可以怎么用", "TRY IT TODAY"),
+                user_tip(item, brief)
+            )
+        };
+        elements.push(json!({
+            "tag": "markdown",
+            "content": format!(
+                "**{}**\n### [{}]({}) · **{:.0} {}**\n\n{}\n\n**{}** {}{}",
+                section_label(brief, "今日头条", "TODAY'S LEAD"),
+                title(item, brief),
+                item.url,
+                item.score,
+                score_unit(brief),
+                summary_text(item, brief),
+                section_label(brief, "这跟你有什么关系", "WHAT THIS MEANS FOR YOU"),
+                why(item, brief),
+                tip_line
+            )
+        }));
+    }
+
+    if !quick.is_empty() {
+        let rows = quick
+            .iter()
+            .enumerate()
+            .map(|(index, item)| {
+                format!(
+                    "{:02} · [{}]({}) · **{:.0}**",
+                    index + quick_start,
+                    title(item, brief),
+                    item.url,
+                    item.score
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        elements.push(json!({
+            "tag": "markdown",
+            "content": format!(
+                "**{}**\n{}",
+                if has_intel {
+                    section_label(brief, "更多信号", "MORE SIGNALS")
+                } else {
+                    section_label(brief, "再看两条", "TWO MORE")
+                },
+                rows
+            )
+        }));
+    }
 
     if let Some(pack) = &brief.creator_pack {
         let angles = pack
@@ -70,55 +144,6 @@ pub fn feishu_digest_card(brief: &Brief) -> Value {
     if let Some(taste) = taste_markdown(brief) {
         elements.push(json!({"tag": "hr"}));
         elements.push(json!({"tag": "markdown", "content": taste}));
-    }
-
-    if let Some(item) = lead {
-        elements.push(json!({"tag": "hr"}));
-        let tip_line = if user_tip(item, brief).is_empty() {
-            String::new()
-        } else {
-            format!(
-                "\n\n**{}** {}",
-                section_label(brief, "今天可以怎么用", "TRY IT TODAY"),
-                user_tip(item, brief)
-            )
-        };
-        elements.push(json!({
-            "tag": "markdown",
-            "content": format!(
-                "**{}**\n### [{}]({}) · **{:.0} {}**\n\n{}\n\n**{}** {}{}",
-                section_label(brief, "今日头条", "TODAY'S LEAD"),
-                title(item, brief),
-                item.url,
-                item.score,
-                score_unit(brief),
-                summary_text(item, brief),
-                section_label(brief, "这跟你有什么关系", "WHAT THIS MEANS FOR YOU"),
-                why(item, brief),
-                tip_line
-            )
-        }));
-    }
-
-    if !quick.is_empty() {
-        let rows = quick
-            .iter()
-            .enumerate()
-            .map(|(index, item)| {
-                format!(
-                    "{:02} · [{}]({}) · **{:.0}**",
-                    index + 2,
-                    title(item, brief),
-                    item.url,
-                    item.score
-                )
-            })
-            .collect::<Vec<_>>()
-            .join("\n");
-        elements.push(json!({
-            "tag": "markdown",
-            "content": format!("**{}**\n{}", section_label(brief, "再看两条", "TWO MORE"), rows)
-        }));
     }
 
     if let Some(plan) = &brief.action_plan {
@@ -187,6 +212,9 @@ pub fn feishu_digest_card(brief: &Brief) -> Value {
 
 pub fn wecom_digest(brief: &Brief) -> String {
     let signals = signals(brief);
+    let opportunity_ids = opportunity_intel_story_ids(brief);
+    let has_intel = !opportunity_ids.is_empty();
+    let remaining = signals_excluding(&signals, &opportunity_ids);
     let summary = executive_summary(brief, &signals);
     let mut out = String::new();
     out.push_str(&format!(
@@ -202,6 +230,60 @@ pub fn wecom_digest(brief: &Brief) -> String {
         section_label(brief, "60 秒版", "60-SECOND BRIEF"),
         summary
     ));
+    if let Some(opportunity) = opportunity_markdown(brief) {
+        out.push_str(&opportunity);
+        out.push_str("\n\n");
+    }
+    if !has_intel {
+        if let Some(item) = signals.first() {
+            out.push_str(&format!(
+                "**{} · {:.0} {}**\n[{}]({})\n{}\n\n**{}：** {}\n\n",
+                section_label(brief, "今日头条", "TODAY'S LEAD"),
+                item.score,
+                score_unit(brief),
+                title(item, brief),
+                item.url,
+                summary_text(item, brief),
+                section_label(brief, "这跟你有什么关系", "WHAT THIS MEANS FOR YOU"),
+                why(item, brief)
+            ));
+            if !user_tip(item, brief).is_empty() {
+                out.push_str(&format!(
+                    "**{}：** {}\n\n",
+                    section_label(brief, "今天可以怎么用", "TRY IT TODAY"),
+                    user_tip(item, brief)
+                ));
+            }
+        }
+    }
+
+    let quick = if has_intel {
+        remaining.iter().take(3).copied().collect::<Vec<_>>()
+    } else {
+        signals.iter().skip(1).take(2).copied().collect::<Vec<_>>()
+    };
+    if !quick.is_empty() {
+        out.push_str(&format!(
+            "**{}**\n",
+            if has_intel {
+                section_label(brief, "更多信号", "MORE SIGNALS")
+            } else {
+                section_label(brief, "再看两条", "TWO MORE")
+            }
+        ));
+        let quick_start = if has_intel { 1 } else { 2 };
+        for (index, item) in quick.iter().enumerate() {
+            out.push_str(&format!(
+                "{} · [{}]({}) · {:.0}\n",
+                index + quick_start,
+                title(item, brief),
+                item.url,
+                item.score
+            ));
+        }
+        out.push('\n');
+    }
+
     if let Some(pack) = &brief.creator_pack {
         let angles = pack
             .angles
@@ -227,44 +309,6 @@ pub fn wecom_digest(brief: &Brief) -> String {
                 angles
             ));
         }
-    }
-
-    if let Some(item) = signals.first() {
-        out.push_str(&format!(
-            "**{} · {:.0} {}**\n[{}]({})\n{}\n\n**{}：** {}\n\n",
-            section_label(brief, "今日头条", "TODAY'S LEAD"),
-            item.score,
-            score_unit(brief),
-            title(item, brief),
-            item.url,
-            summary_text(item, brief),
-            section_label(brief, "这跟你有什么关系", "WHAT THIS MEANS FOR YOU"),
-            why(item, brief)
-        ));
-        if !user_tip(item, brief).is_empty() {
-            out.push_str(&format!(
-                "**{}：** {}\n\n",
-                section_label(brief, "今天可以怎么用", "TRY IT TODAY"),
-                user_tip(item, brief)
-            ));
-        }
-    }
-
-    if signals.len() > 1 {
-        out.push_str(&format!(
-            "**{}**\n",
-            section_label(brief, "再看两条", "TWO MORE")
-        ));
-        for (index, item) in signals.iter().skip(1).take(2).enumerate() {
-            out.push_str(&format!(
-                "{} · [{}]({}) · {:.0}\n",
-                index + 2,
-                title(item, brief),
-                item.url,
-                item.score
-            ));
-        }
-        out.push('\n');
     }
 
     if let Some(plan) = &brief.action_plan {
@@ -294,6 +338,9 @@ pub fn wecom_digest(brief: &Brief) -> String {
 
 pub fn telegram_digest(brief: &Brief) -> String {
     let signals = signals(brief);
+    let opportunity_ids = opportunity_intel_story_ids(brief);
+    let has_intel = !opportunity_ids.is_empty();
+    let remaining = signals_excluding(&signals, &opportunity_ids);
     let summary = executive_summary(brief, &signals);
     let mut out = String::new();
     out.push_str(&format!(
@@ -310,6 +357,60 @@ pub fn telegram_digest(brief: &Brief) -> String {
         section_label(brief, "60 秒版", "60-SECOND BRIEF"),
         summary
     ));
+    if let Some(opportunity) = opportunity_telegram(brief) {
+        out.push_str(&opportunity);
+        out.push_str("\n\n");
+    }
+    if !has_intel {
+        if let Some(item) = signals.first() {
+            out.push_str(&format!(
+                "<b>{} · {:.0} {}</b>\n<a href=\"{}\">{}</a>\n{}\n\n<b>{}：</b> {}\n\n",
+                section_label(brief, "今日头条", "TODAY'S LEAD"),
+                item.score,
+                score_unit(brief),
+                escape_html(&item.url),
+                escape_html(title(item, brief)),
+                escape_html(summary_text(item, brief)),
+                section_label(brief, "这跟你有什么关系", "WHAT THIS MEANS FOR YOU"),
+                escape_html(why(item, brief))
+            ));
+            if !user_tip(item, brief).is_empty() {
+                out.push_str(&format!(
+                    "<b>{}：</b> {}\n\n",
+                    section_label(brief, "今天可以怎么用", "TRY IT TODAY"),
+                    escape_html(user_tip(item, brief))
+                ));
+            }
+        }
+    }
+
+    let quick = if has_intel {
+        remaining.iter().take(3).copied().collect::<Vec<_>>()
+    } else {
+        signals.iter().skip(1).take(2).copied().collect::<Vec<_>>()
+    };
+    if !quick.is_empty() {
+        out.push_str(&format!(
+            "<b>{}</b>\n",
+            if has_intel {
+                section_label(brief, "更多信号", "MORE SIGNALS")
+            } else {
+                section_label(brief, "再看两条", "TWO MORE")
+            }
+        ));
+        let quick_start = if has_intel { 1 } else { 2 };
+        for (index, item) in quick.iter().enumerate() {
+            out.push_str(&format!(
+                "{} · <a href=\"{}\">{}</a> · {:.0}\n",
+                index + quick_start,
+                escape_html(&item.url),
+                escape_html(title(item, brief)),
+                item.score
+            ));
+        }
+        out.push('\n');
+    }
+
     if let Some(pack) = &brief.creator_pack {
         let angles = pack
             .angles
@@ -335,44 +436,6 @@ pub fn telegram_digest(brief: &Brief) -> String {
                 angles
             ));
         }
-    }
-
-    if let Some(item) = signals.first() {
-        out.push_str(&format!(
-            "<b>{} · {:.0} {}</b>\n<a href=\"{}\">{}</a>\n{}\n\n<b>{}：</b> {}\n\n",
-            section_label(brief, "今日头条", "TODAY'S LEAD"),
-            item.score,
-            score_unit(brief),
-            escape_html(&item.url),
-            escape_html(title(item, brief)),
-            escape_html(summary_text(item, brief)),
-            section_label(brief, "这跟你有什么关系", "WHAT THIS MEANS FOR YOU"),
-            escape_html(why(item, brief))
-        ));
-        if !user_tip(item, brief).is_empty() {
-            out.push_str(&format!(
-                "<b>{}：</b> {}\n\n",
-                section_label(brief, "今天可以怎么用", "TRY IT TODAY"),
-                escape_html(user_tip(item, brief))
-            ));
-        }
-    }
-
-    if signals.len() > 1 {
-        out.push_str(&format!(
-            "<b>{}</b>\n",
-            section_label(brief, "再看两条", "TWO MORE")
-        ));
-        for (index, item) in signals.iter().skip(1).take(2).enumerate() {
-            out.push_str(&format!(
-                "{} · <a href=\"{}\">{}</a> · {:.0}\n",
-                index + 2,
-                escape_html(&item.url),
-                escape_html(title(item, brief)),
-                item.score
-            ));
-        }
-        out.push('\n');
     }
 
     if let Some(plan) = &brief.action_plan {
@@ -425,8 +488,25 @@ pub fn email_digest_html(primary: &Brief, secondary: Option<&Brief>) -> String {
                 .collect::<Vec<_>>()
                 .join("")
         });
-    let lead = zh_signals.first().copied();
-    let quick = zh_signals.iter().skip(1).take(2).collect::<Vec<_>>();
+    let opportunity_ids = opportunity_intel_story_ids(primary);
+    let has_intel = !opportunity_ids.is_empty();
+    let remaining = signals_excluding(&zh_signals, &opportunity_ids);
+    let lead = if has_intel {
+        None
+    } else {
+        zh_signals.first().copied()
+    };
+    let quick = if has_intel {
+        remaining.iter().take(3).copied().collect::<Vec<_>>()
+    } else {
+        zh_signals
+            .iter()
+            .skip(1)
+            .take(2)
+            .copied()
+            .collect::<Vec<_>>()
+    };
+    let quick_start = if has_intel { 1 } else { 2 };
     let lead_html = lead.map(|item| {
         let english = matching_signal(&en_signals, item).unwrap_or(item);
         let tip_zh = if item.user_tip_zh.is_empty() {
@@ -489,7 +569,7 @@ pub fn email_digest_html(primary: &Brief, secondary: Option<&Brief>) -> String {
                        </div>
                        <div style=\"margin:4px 0 0 27px;color:#8c8073;font-size:11px;line-height:1.5;\">{}</div>
                      </div>",
-                    index + 2,
+                    index + quick_start,
                     escape_html(&item.url),
                     escape_html(signal_title(item, LangSide::Zh)),
                     item.score,
@@ -499,7 +579,12 @@ pub fn email_digest_html(primary: &Brief, secondary: Option<&Brief>) -> String {
             .collect::<Vec<_>>()
             .join("");
         format!(
-            "<h3 style=\"margin:22px 0 4px;font-size:14px;color:#786c5f;\">再看两条 · TWO MORE</h3>{}",
+            "<h3 style=\"margin:22px 0 4px;font-size:14px;color:#786c5f;\">{}</h3>{}",
+            if has_intel {
+                "更多信号 · MORE SIGNALS"
+            } else {
+                "再看两条 · TWO MORE"
+            },
             rows
         )
     };
@@ -618,6 +703,7 @@ pub fn email_digest_html(primary: &Brief, secondary: Option<&Brief>) -> String {
         })
         .unwrap_or_default();
     let taste_html = taste_email_html(primary);
+    let opportunity_html = opportunity_email_html(primary);
     let heading = match primary.slot.as_str() {
         "evening" => "晚上好，<br>今天再看三件事。",
         _ => "早上好，<br>今天先看这三件事。",
@@ -644,7 +730,7 @@ pub fn email_digest_html(primary: &Brief, secondary: Option<&Brief>) -> String {
                 <div style=\"margin:14px 0 7px;padding-top:11px;border-top:1px solid #e8ded0;font-size:10px;font-weight:800;letter-spacing:.1em;color:#a09383;\">ENGLISH</div>
                 {}
               </div>
-              {}{}{}{}{}{}{}
+              {}{}{}{}{}{}{}{}
               <p style=\"margin:22px 0 0;color:#a09383;font-size:10px;line-height:1.6;\">Po Radar · 117 个信源 · {}</p>
             </td></tr></table>
           </td></tr></table>
@@ -656,10 +742,11 @@ pub fn email_digest_html(primary: &Brief, secondary: Option<&Brief>) -> String {
         heading_en,
         summary_zh,
         summary_en,
-        creator_html,
-        taste_html,
+        opportunity_html,
         lead_html,
         quick_html,
+        creator_html,
+        taste_html,
         action_html,
         brief_link,
         fallback_link,
@@ -684,6 +771,44 @@ fn signals(brief: &Brief) -> Vec<&TopSignal> {
     }
     out.sort_by(|a, b| b.score.total_cmp(&a.score));
     out
+}
+
+fn signal_for_story_id<'a>(brief: &'a Brief, story_id: &str) -> Option<&'a TopSignal> {
+    brief
+        .top_signals
+        .iter()
+        .chain(
+            brief
+                .sections
+                .iter()
+                .flat_map(|section| section.items.iter()),
+        )
+        .find(|item| item.story_id == story_id)
+}
+
+fn opportunity_intel_story_ids(brief: &Brief) -> HashSet<&str> {
+    brief
+        .opportunity_pack
+        .as_ref()
+        .map(|pack| {
+            pack.intel
+                .iter()
+                .map(|item| item.story_id.as_str())
+                .filter(|id| !id.is_empty())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn signals_excluding<'a>(
+    signals: &[&'a TopSignal],
+    excluded: &HashSet<&str>,
+) -> Vec<&'a TopSignal> {
+    signals
+        .iter()
+        .copied()
+        .filter(|story| !excluded.contains(story.story_id.as_str()))
+        .collect()
 }
 
 #[derive(Clone, Copy)]
@@ -866,6 +991,304 @@ fn user_tip<'a>(item: &'a TopSignal, brief: &Brief) -> &'a str {
     }
 }
 
+fn opportunity_markdown(brief: &Brief) -> Option<String> {
+    let pack = brief.opportunity_pack.as_ref()?;
+    let note = localized(brief, &pack.note_zh, &pack.note_en);
+    let mut out = format!(
+        "**{}** {} · {}\n{}",
+        section_label(brief, "情报与羊毛", "INTEL & DEALS"),
+        pack.intel.len(),
+        pack.deals.len(),
+        note
+    );
+    if !pack.intel.is_empty() {
+        out.push_str(&format!(
+            "\n\n**{} · {} {}**",
+            section_label(brief, "情报", "INTEL"),
+            pack.intel.len(),
+            section_label(brief, "条", "items")
+        ));
+        for item in pack.intel.iter().take(2) {
+            let title = localized(brief, &item.title_zh, &item.title_en);
+            let fact = localized(brief, &item.fact_zh, &item.fact_en);
+            let judgment = localized(brief, &item.judgment_zh, &item.judgment_en);
+            let verification = localized(brief, &item.verification_zh, &item.verification_en);
+            let tip = signal_for_story_id(brief, &item.story_id)
+                .map(|signal| user_tip(signal, brief))
+                .unwrap_or("");
+            let tip_line = if tip.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    "\n{}：{}",
+                    section_label(brief, "今天可以怎么用", "TRY IT TODAY"),
+                    tip
+                )
+            };
+            out.push_str(&format!(
+                "\n\n**{}**\n{}\n{}：{}{}\n{} · [{}]({})",
+                title,
+                fact,
+                section_label(brief, "Po 的判断", "PO'S READ"),
+                judgment,
+                tip_line,
+                verification,
+                if item.source_name.is_empty() {
+                    section_label(brief, "原文", "SOURCE")
+                } else {
+                    &item.source_name
+                },
+                item.source_url
+            ));
+        }
+    }
+    if pack.deals.is_empty() {
+        out.push_str(&format!(
+            "\n\n**{} · 0 {}**\n{}",
+            section_label(brief, "羊毛", "DEALS"),
+            section_label(brief, "条", "items"),
+            section_label(
+                brief,
+                "今天没有通过合规筛选的免费额度、试用或折扣。",
+                "No free tier, trial or discount cleared the compliance check today."
+            )
+        ));
+    } else {
+        out.push_str(&format!(
+            "\n\n**{} · {} {}**",
+            section_label(brief, "羊毛", "DEALS"),
+            pack.deals.len(),
+            section_label(brief, "条", "items")
+        ));
+        for deal in pack.deals.iter().take(3) {
+            let title = localized(brief, &deal.title_zh, &deal.title_en);
+            let offer = localized(brief, &deal.offer_zh, &deal.offer_en);
+            let eligibility = localized(brief, &deal.eligibility_zh, &deal.eligibility_en);
+            let expiry = localized(brief, &deal.expiry_zh, &deal.expiry_en);
+            let verification = localized(brief, &deal.verification_zh, &deal.verification_en);
+            let risk = localized(brief, &deal.risk_zh, &deal.risk_en);
+            out.push_str(&format!(
+                "\n\n✦ **{}**\n{}\n{}：{} · {}：{}\n{} · [{}]({})\n{}",
+                title,
+                offer,
+                section_label(brief, "资格", "ELIGIBILITY"),
+                eligibility,
+                section_label(brief, "截止", "EXPIRY"),
+                expiry,
+                verification,
+                section_label(brief, "直达官方", "OPEN OFFICIAL"),
+                deal.source_url,
+                risk
+            ));
+        }
+    }
+    Some(out)
+}
+
+fn opportunity_telegram(brief: &Brief) -> Option<String> {
+    let pack = brief.opportunity_pack.as_ref()?;
+    let note = localized(brief, &pack.note_zh, &pack.note_en);
+    let mut out = format!(
+        "<b>{} · {} / {}</b>\n{}",
+        section_label(brief, "情报与羊毛", "INTEL & DEALS"),
+        pack.intel.len(),
+        pack.deals.len(),
+        escape_html(note)
+    );
+    if let Some(item) = pack.intel.first() {
+        let title = localized(brief, &item.title_zh, &item.title_en);
+        let fact = localized(brief, &item.fact_zh, &item.fact_en);
+        let judgment = localized(brief, &item.judgment_zh, &item.judgment_en);
+        let verification = localized(brief, &item.verification_zh, &item.verification_en);
+        let tip = signal_for_story_id(brief, &item.story_id)
+            .map(|signal| user_tip(signal, brief))
+            .unwrap_or("");
+        let tip_line = if tip.is_empty() {
+            String::new()
+        } else {
+            format!(
+                "\n{}：{}",
+                section_label(brief, "今天可以怎么用", "TRY IT TODAY"),
+                escape_html(tip)
+            )
+        };
+        out.push_str(&format!(
+            "\n\n<b>{} · 1</b>\n<b>{}</b>\n{}\n{}：{}{}\n{}\n<a href=\"{}\">{}</a>",
+            section_label(brief, "情报", "INTEL"),
+            escape_html(title),
+            escape_html(fact),
+            section_label(brief, "Po 的判断", "PO'S READ"),
+            escape_html(judgment),
+            tip_line,
+            escape_html(verification),
+            escape_html(&item.source_url),
+            escape_html(if item.source_name.is_empty() {
+                section_label(brief, "原文", "SOURCE")
+            } else {
+                &item.source_name
+            })
+        ));
+    }
+    if let Some(deal) = pack.deals.first() {
+        let title = localized(brief, &deal.title_zh, &deal.title_en);
+        let offer = localized(brief, &deal.offer_zh, &deal.offer_en);
+        let eligibility = localized(brief, &deal.eligibility_zh, &deal.eligibility_en);
+        let expiry = localized(brief, &deal.expiry_zh, &deal.expiry_en);
+        let verification = localized(brief, &deal.verification_zh, &deal.verification_en);
+        let risk = localized(brief, &deal.risk_zh, &deal.risk_en);
+        out.push_str(&format!(
+            "\n\n<b>{} · {}</b>\n✦ <b>{}</b>\n{}\n{}：{} · {}：{}\n{}\n{}：{}\n<a href=\"{}\">{}</a>",
+            section_label(brief, "羊毛", "DEALS"),
+            pack.deals.len(),
+            escape_html(title),
+            escape_html(offer),
+            section_label(brief, "资格", "ELIGIBILITY"),
+            escape_html(eligibility),
+            section_label(brief, "截止", "EXPIRY"),
+            escape_html(expiry),
+            escape_html(verification),
+            section_label(brief, "合规边界", "COMPLIANCE"),
+            escape_html(risk),
+            escape_html(&deal.source_url),
+            section_label(brief, "直达官方", "OPEN OFFICIAL")
+        ));
+    } else {
+        out.push_str(&format!(
+            "\n\n<b>{}</b>\n{}",
+            section_label(brief, "羊毛 · 0", "DEALS · 0"),
+            section_label(
+                brief,
+                "今天没有通过合规筛选的免费额度、试用或折扣。",
+                "No free tier, trial or discount cleared the compliance check today."
+            )
+        ));
+    }
+    Some(out)
+}
+
+fn opportunity_email_html(brief: &Brief) -> String {
+    let Some(pack) = brief.opportunity_pack.as_ref() else {
+        return String::new();
+    };
+    let note = localized(brief, &pack.note_zh, &pack.note_en);
+    let intel_html = if pack.intel.is_empty() {
+        format!(
+            "<p style=\"margin:8px 0 0;color:#8c8073;font-size:11px;line-height:1.6;\">{}</p>",
+            escape_html(section_label(
+                brief,
+                "今天没有足够扎实的情报，不硬凑。",
+                "Not enough well-sourced intel today. No padding."
+            ))
+        )
+    } else {
+        pack.intel
+            .iter()
+            .take(2)
+            .map(|item| {
+                let title = localized(brief, &item.title_zh, &item.title_en);
+                let fact = localized(brief, &item.fact_zh, &item.fact_en);
+                let judgment = localized(brief, &item.judgment_zh, &item.judgment_en);
+                let verification =
+                    localized(brief, &item.verification_zh, &item.verification_en);
+                let tip = signal_for_story_id(brief, &item.story_id)
+                    .map(|signal| user_tip(signal, brief))
+                    .unwrap_or("");
+                let tip_html = if tip.is_empty() {
+                    String::new()
+                } else {
+                    format!(
+                        "<p style=\"margin:8px 0 0;padding:9px 11px;border-radius:10px;background:#e5ebdc;color:#596449;font-size:10px;line-height:1.55;\"><b>今天可以怎么用：</b>{}</p>",
+                        escape_html(tip)
+                    )
+                };
+                format!(
+                    "<div style=\"margin-top:11px;padding:13px 14px;border:1px solid #eadbc8;border-radius:13px;background:#fffdf8;\">
+                       <h3 style=\"margin:0 0 6px;font-size:14px;line-height:1.4;color:#332d27;\"><a href=\"{}\" style=\"color:#332d27;text-decoration:none;\">{}</a></h3>
+                       <p style=\"margin:0;color:#675a4e;font-size:11px;line-height:1.6;\">{}</p>
+                       <p style=\"margin:8px 0 0;padding-left:9px;border-left:2px solid #cd6f49;color:#7b4d39;font-size:11px;line-height:1.6;\"><b>Po 的判断：</b>{}</p>
+                       {}
+                       <p style=\"margin:7px 0 0;color:#a09383;font-size:9px;line-height:1.55;\">{} · <a href=\"{}\" style=\"color:#9f432d;\">{}</a></p>
+                     </div>",
+                    escape_html(&item.source_url),
+                    escape_html(title),
+                    escape_html(fact),
+                    escape_html(judgment),
+                    tip_html,
+                    escape_html(verification),
+                    escape_html(&item.source_url),
+                    escape_html(if item.source_name.is_empty() {
+                        section_label(brief, "查看原文", "OPEN SOURCE")
+                    } else {
+                        &item.source_name
+                    })
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("")
+    };
+    let deal_html = if pack.deals.is_empty() {
+        format!(
+            "<p style=\"margin:8px 0 0;padding:12px;border:1px dashed #d8c8b2;border-radius:12px;color:#8c8073;font-size:11px;line-height:1.6;\">{}</p>",
+            escape_html(section_label(
+                brief,
+                "今天没有通过合规筛选的免费额度、试用或折扣。共享账号、改区、绕过付费墙等路径一律不收录。",
+                "No free tier, trial or discount cleared the compliance check today. Shared accounts, region switching and paywall bypasses are never included."
+            ))
+        )
+    } else {
+        pack.deals
+            .iter()
+            .take(4)
+            .map(|deal| {
+                let title = localized(brief, &deal.title_zh, &deal.title_en);
+                let offer = localized(brief, &deal.offer_zh, &deal.offer_en);
+                let eligibility =
+                    localized(brief, &deal.eligibility_zh, &deal.eligibility_en);
+                let expiry = localized(brief, &deal.expiry_zh, &deal.expiry_en);
+                let verification =
+                    localized(brief, &deal.verification_zh, &deal.verification_en);
+                let risk = localized(brief, &deal.risk_zh, &deal.risk_en);
+                format!(
+                    "<div style=\"margin-top:11px;padding:13px 14px;border:1px solid #ead6b9;border-radius:13px;background:#fff7e8;\">
+                       <div style=\"font-size:8px;font-weight:800;letter-spacing:.1em;color:#b07d2f;\">✦ 公开合法优惠 · LAWFUL OFFER</div>
+                       <h3 style=\"margin:4px 0 6px;font-size:14px;line-height:1.4;color:#332d27;\"><a href=\"{}\" style=\"color:#332d27;text-decoration:none;\">{}</a></h3>
+                       <p style=\"margin:0;color:#675a4e;font-size:11px;line-height:1.6;\">{}</p>
+                       <p style=\"margin:7px 0 0;color:#786c5f;font-size:10px;line-height:1.55;\"><b>资格：</b>{}</p>
+                       <p style=\"margin:4px 0 0;color:#786c5f;font-size:10px;line-height:1.55;\"><b>截止：</b>{}</p>
+                       <p style=\"margin:7px 0 0;color:#a09383;font-size:9px;line-height:1.55;\">{}</p>
+                       <p style=\"margin:7px 0 0;padding:7px 9px;border-radius:8px;background:#f7dfce;color:#9f432d;font-size:9px;line-height:1.55;\"><b>合规边界：</b>{}</p>
+                       <a href=\"{}\" style=\"display:inline-block;margin-top:9px;padding:6px 10px;border-radius:999px;background:#332d27;color:#fffdf8;text-decoration:none;font-size:9px;font-weight:700;\">直达官方 · OPEN OFFICIAL →</a>
+                     </div>",
+                    escape_html(&deal.source_url),
+                    escape_html(title),
+                    escape_html(offer),
+                    escape_html(eligibility),
+                    escape_html(expiry),
+                    escape_html(verification),
+                    escape_html(risk),
+                    escape_html(&deal.source_url)
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("")
+    };
+    format!(
+        "<div style=\"margin:24px 0;padding:18px 20px;border-radius:18px;background:#fbf3e6;border:1px solid #eadbc8;\">
+           <div style=\"font-size:10px;font-weight:800;letter-spacing:.1em;color:#a95131;text-transform:uppercase;\">今日情报与羊毛 · INTEL & DEALS</div>
+           <p style=\"margin:6px 0 0;color:#786c5f;font-size:10px;line-height:1.6;\">{}</p>
+           <div style=\"margin-top:15px;font-size:9px;font-weight:800;letter-spacing:.1em;color:#a95131;\">情报 · INTEL · {} 条</div>
+           {}
+           <div style=\"margin-top:17px;font-size:9px;font-weight:800;letter-spacing:.1em;color:#b07d2f;\">羊毛 · DEALS · {} 条</div>
+           {}
+         </div>",
+        escape_html(note),
+        pack.intel.len(),
+        intel_html,
+        pack.deals.len(),
+        deal_html
+    )
+}
+
 fn taste_markdown(brief: &Brief) -> Option<String> {
     let memo = brief.taste_memo.as_ref()?;
     let mut out = format!(
@@ -1045,6 +1468,16 @@ fn is_zh(brief: &Brief) -> bool {
     brief.lang.starts_with("zh")
 }
 
+fn localized<'a>(brief: &Brief, zh: &'a str, en: &'a str) -> &'a str {
+    if is_zh(brief) {
+        if zh.is_empty() { en } else { zh }
+    } else if en.is_empty() {
+        zh
+    } else {
+        en
+    }
+}
+
 fn slot_label(brief: &Brief) -> &'static str {
     if is_zh(brief) {
         match brief.slot.as_str() {
@@ -1164,8 +1597,8 @@ fn escape_html(value: &str) -> String {
 mod tests {
     use super::*;
     use crate::models::{
-        ActionOption, ActionPlan, BriefSection, CreatorAngle, CreatorPack, TasteBet, TasteDecline,
-        TasteMemo, TopSignal,
+        ActionOption, ActionPlan, BriefSection, CreatorAngle, CreatorPack, DealItem, IntelItem,
+        OpportunityPack, TasteBet, TasteDecline, TasteMemo, TopSignal,
     };
 
     fn sample_brief() -> Brief {
@@ -1280,6 +1713,39 @@ mod tests {
                 lessons_zh: vec!["遮掉工具名后还成立，才是判断。".into()],
                 lessons_en: vec!["A judgment survives after every tool name is removed.".into()],
             }),
+            opportunity_pack: Some(OpportunityPack {
+                intel: vec![IntelItem {
+                    story_id: "s1".into(),
+                    title_zh: "OpenAI 发布新的多模态推理模型".into(),
+                    title_en: "OpenAI introduces a new multimodal reasoning model".into(),
+                    fact_zh: "新模型支持更长上下文和工具调用。".into(),
+                    fact_en: "The model adds longer context and tool use.".into(),
+                    judgment_zh: "先看它是否减少一个真实工作步骤。".into(),
+                    judgment_en: "Check whether it removes a real workflow step.".into(),
+                    verification_zh: "已回到官方一手来源；关键数字仍以原文为准。".into(),
+                    verification_en: "Checked against a first-party source; key figures still need to be read in the original.".into(),
+                    source_name: "OpenAI".into(),
+                    source_url: "https://example.com/openai".into(),
+                }],
+                deals: vec![DealItem {
+                    title_zh: "新模型免费试用一个月".into(),
+                    title_en: "One-month free trial for the new model".into(),
+                    offer_zh: "官方提供一个月免费试用额度。".into(),
+                    offer_en: "The official page offers one month of free trial usage.".into(),
+                    eligibility_zh: "以官方活动页的账号、地区和资格要求为准。".into(),
+                    eligibility_en: "Check the account, region and eligibility rules on the official page.".into(),
+                    expiry_zh: "限时活动；具体截止时间以官方页面为准。".into(),
+                    expiry_en: "Time-limited offer; confirm the exact deadline on the official page.".into(),
+                    verification_zh: "已回到官方一手来源；领取前仍需复核。".into(),
+                    verification_en: "Checked against a first-party source; recheck before claiming.".into(),
+                    risk_zh: "仅限公开合法优惠。请勿使用共享账号、改区或绕过付费墙。".into(),
+                    risk_en: "Public, lawful offers only. Never use shared accounts, region switching or paywall bypasses.".into(),
+                    source_name: "OpenAI".into(),
+                    source_url: "https://example.com/openai".into(),
+                }],
+                note_zh: "只收录公开合法、能回到来源的优惠。".into(),
+                note_en: "Only publicly offered, lawful, source-backed offers are included.".into(),
+            }),
             ..Default::default()
         }
     }
@@ -1290,12 +1756,14 @@ mod tests {
         let card = feishu_digest_card(&brief);
         let rendered = card.to_string();
         assert!(rendered.contains("60 秒版"));
-        assert!(rendered.contains("今日头条"));
+        assert!(!rendered.contains("今日头条"));
+        assert!(rendered.contains("更多信号"));
         assert!(rendered.contains("看完整简报"));
-        assert!(rendered.contains("这跟你有什么关系"));
-        assert!(rendered.contains("今天可以怎么用"));
         assert!(rendered.contains("今日可以写"));
         assert!(rendered.contains("今日品味判断"));
+        assert!(rendered.contains("情报与羊毛"));
+        assert!(rendered.contains("新模型免费试用一个月"));
+        assert!(rendered.contains("公开合法优惠"));
         assert!(!rendered.contains("\"tag\":\"action\""));
         assert!(rendered.contains("\"type\":\"open_url\""));
         assert!(rendered.contains("\"pc_url\""));
@@ -1309,9 +1777,12 @@ mod tests {
         assert!(email.contains("max-width:600px"));
         assert!(email.contains("OpenAI 发布新的多模态推理模型"));
         assert!(email.contains("OpenAI introduces a new multimodal reasoning model"));
-        assert!(email.contains("拿一张工作截图"));
         assert!(email.contains("CREATOR BOARD"));
         assert!(email.contains("TASTE CALL"));
+        assert!(email.contains("INTEL & DEALS"));
+        assert!(email.contains("LAWFUL OFFER"));
+        assert!(email.contains("合规边界"));
+        assert!(!email.contains("TODAY'S LEAD"));
         assert!(email.contains(&public_brief_url().unwrap()));
     }
 
@@ -1330,8 +1801,9 @@ mod tests {
         let card = feishu_digest_card(&brief).to_string();
         assert!(card.contains("Evening Letter"));
         assert!(card.contains("Good evening."));
-        assert!(card.contains("pts"));
-        assert!(card.contains("Model capabilities and tool use are converging."));
+        assert!(card.contains("MORE SIGNALS"));
+        assert!(!card.contains("TODAY'S LEAD"));
+        assert!(card.contains("Check whether it removes a real workflow step."));
         assert!(card.contains("TRY IT TODAY"));
         assert!(card.contains("WHAT TO WRITE TODAY"));
         assert!(!card.contains("模型能力与工具调用正在合并。"));
@@ -1341,6 +1813,20 @@ mod tests {
         let email = email_digest_html(&zh, Some(&brief));
         assert!(email.contains("Good evening"));
         assert!(email.contains("晚上好"));
+    }
+
+    #[test]
+    fn daily_report_keeps_lead_when_opportunity_is_absent() {
+        let mut brief = sample_brief();
+        brief.opportunity_pack = None;
+        let card = feishu_digest_card(&brief).to_string();
+        assert!(card.contains("今日头条"));
+        assert!(card.contains("再看两条"));
+        assert!(card.contains("这跟你有什么关系"));
+        assert!(card.contains("今天可以怎么用"));
+        assert!(!card.contains("更多信号"));
+        let email = email_digest_html(&brief, None);
+        assert!(email.contains("今日头条 · TODAY'S LEAD"));
     }
 
     #[test]

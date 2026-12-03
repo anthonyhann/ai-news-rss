@@ -125,6 +125,44 @@ export interface TasteMemo {
   lessons_en: string[];
 }
 
+export interface IntelItem {
+  story_id: string;
+  title_zh: string;
+  title_en: string;
+  fact_zh: string;
+  fact_en: string;
+  judgment_zh: string;
+  judgment_en: string;
+  verification_zh: string;
+  verification_en: string;
+  source_name: string;
+  source_url: string;
+}
+
+export interface DealItem {
+  title_zh: string;
+  title_en: string;
+  offer_zh: string;
+  offer_en: string;
+  eligibility_zh: string;
+  eligibility_en: string;
+  expiry_zh: string;
+  expiry_en: string;
+  verification_zh: string;
+  verification_en: string;
+  risk_zh: string;
+  risk_en: string;
+  source_name: string;
+  source_url: string;
+}
+
+export interface OpportunityPack {
+  intel: IntelItem[];
+  deals: DealItem[];
+  note_zh: string;
+  note_en: string;
+}
+
 export interface SourceHealth {
   source_id: string;
   name: string;
@@ -181,6 +219,7 @@ export interface Brief {
   action_plan?: ActionPlan;
   creator_pack?: CreatorPack;
   taste_memo?: TasteMemo;
+  opportunity_pack?: OpportunityPack;
   markdown: string;
   model: string;
 }
