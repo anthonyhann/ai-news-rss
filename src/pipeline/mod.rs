@@ -9,7 +9,7 @@ use crate::config::AppConfig;
 use crate::dedup::{new_story, story_source_from_item};
 use crate::llm::{EventRelation, LlmProvider, MockLlm, OpenAiLlm};
 use crate::models::{
-    CreatorPack, FeedPayload, RawItem, RunStats, Score, SourceKind, SourceSpec, Story,
+    CreatorPack, FeedPayload, RawItem, RunStats, Score, SourceKind, SourceSpec, Story, TasteMemo,
 };
 use crate::notify;
 use crate::sources;
@@ -255,6 +255,7 @@ impl Pipeline {
             let action_plan = self.plan_actions_or_fallback(&date, &top).await?;
             self.store.save_action_plan(&date, &action_plan).await?;
             self.write_actions_public(&action_plan)?;
+            let taste_memo = self.write_taste_memo_or_fallback(&date, &top).await?;
             let mut brief_count = 0usize;
             let mut briefs = Vec::new();
             let mut creator_pack: Option<CreatorPack> = None;
@@ -273,6 +274,7 @@ impl Pipeline {
                     creator_pack = brief.creator_pack.clone();
                     creator_pack_loaded = true;
                 }
+                brief.taste_memo = taste_memo.clone();
                 self.store.save_brief(&brief).await?;
                 self.write_brief_public(&brief)?;
                 briefs.push(brief);
@@ -300,6 +302,7 @@ impl Pipeline {
         let action_plan = self.plan_actions_or_fallback(&date, &top).await?;
         self.store.save_action_plan(&date, &action_plan).await?;
         self.write_actions_public(&action_plan)?;
+        let taste_memo = self.write_taste_memo_or_fallback(&date, &top).await?;
         let mut run = RunStats {
             id: Uuid::new_v4().to_string(),
             started_at,
@@ -326,6 +329,7 @@ impl Pipeline {
                 creator_pack = brief.creator_pack.clone();
                 creator_pack_loaded = true;
             }
+            brief.taste_memo = taste_memo.clone();
             self.store.save_brief(&brief).await?;
             self.write_brief_public(&brief)?;
             briefs.push(brief);
@@ -349,6 +353,21 @@ impl Pipeline {
             Err(error) => {
                 tracing::warn!(%error, "action planner failed; using deterministic fallback");
                 MockLlm::new().plan_actions(date, top).await
+            }
+        }
+    }
+
+    async fn write_taste_memo_or_fallback(
+        &self,
+        date: &str,
+        top: &[Story],
+    ) -> Result<Option<TasteMemo>> {
+        match self.llm.write_taste_memo(date, top).await {
+            Ok(Some(memo)) => Ok(Some(memo)),
+            Ok(None) => MockLlm::new().write_taste_memo(date, top).await,
+            Err(error) => {
+                tracing::warn!(%error, "taste memo failed; using deterministic fallback");
+                MockLlm::new().write_taste_memo(date, top).await
             }
         }
     }

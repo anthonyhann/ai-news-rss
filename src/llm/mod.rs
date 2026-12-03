@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use crate::config::AiSection;
 use crate::models::{
     ActionOption, ActionPlan, Brief, BriefSection, CreatorAngle, CreatorPack, Score, Story,
-    TopSignal,
+    TasteBet, TasteDecline, TasteMemo, TopSignal,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -45,6 +45,9 @@ pub trait LlmProvider: Send + Sync {
         _brief: &Brief,
         _stories: &[Story],
     ) -> Result<Option<CreatorPack>> {
+        Ok(None)
+    }
+    async fn write_taste_memo(&self, _date: &str, _stories: &[Story]) -> Result<Option<TasteMemo>> {
         Ok(None)
     }
     async fn plan_actions(&self, date: &str, stories: &[Story]) -> Result<ActionPlan>;
@@ -271,9 +274,15 @@ impl LlmProvider for MockLlm {
             top_signals,
             action_plan: action_plan.cloned(),
             creator_pack,
+            taste_memo: Some(mock_taste_memo(&top)),
             markdown,
             model: self.model.clone(),
         })
+    }
+
+    async fn write_taste_memo(&self, _date: &str, stories: &[Story]) -> Result<Option<TasteMemo>> {
+        let top = stories.iter().take(3).collect::<Vec<_>>();
+        Ok(Some(mock_taste_memo(&top)))
     }
 
     async fn plan_actions(&self, date: &str, stories: &[Story]) -> Result<ActionPlan> {
@@ -583,6 +592,41 @@ impl LlmProvider for OpenAiLlm {
         Ok(Some(pack))
     }
 
+    async fn write_taste_memo(&self, date: &str, stories: &[Story]) -> Result<Option<TasteMemo>> {
+        let top = stories.iter().take(8).collect::<Vec<_>>();
+        if top.is_empty() {
+            return Ok(None);
+        }
+        let input = json!({
+            "date": date,
+            "stories": top.iter().map(|story| story_input(story)).collect::<Vec<_>>(),
+        });
+        let result = self
+            .complete(
+                &self.scoring_model,
+                TASTE_SYSTEM,
+                &format!(
+                    "{TASTE_USER}\n\nINPUT:\n{}",
+                    serde_json::to_string_pretty(&input)?
+                ),
+            )
+            .await;
+        let memo = match result {
+            Ok(text) => match Self::parse_json::<TasteMemo>(&text) {
+                Ok(memo) => memo,
+                Err(error) => {
+                    tracing::warn!(%error, "taste memo JSON parse failed; using deterministic fallback");
+                    mock_taste_memo(&top)
+                }
+            },
+            Err(error) => {
+                tracing::warn!(%error, "taste memo LLM failed; using deterministic fallback");
+                mock_taste_memo(&top)
+            }
+        };
+        Ok(Some(memo))
+    }
+
     async fn plan_actions(&self, date: &str, stories: &[Story]) -> Result<ActionPlan> {
         let input = json!({
             "date": date,
@@ -694,13 +738,44 @@ fn fallback_creator_profile(story: &Story) -> FallbackCreatorProfile {
     if contains_any(
         &haystack,
         &[
+            "model",
+            "multimodal",
+            "gpt",
+            "claude",
+            "gemini",
+            "模型",
+            "多模态",
+        ],
+    ) && !contains_any(
+        &haystack,
+        &["price", "pricing", "cost", "价格", "费用", "成本", "降价"],
+    ) {
+        return FallbackCreatorProfile {
+            hook_zh: format!("又一个新模型：{title_zh}，但普通用户该拿它做什么？"),
+            hook_en: format!(
+                "Another new model: what should a normal user actually do with {title_en}?"
+            ),
+            angle_zh: "用一个真实任务对比新旧模型，讲清楚多出来的能力是否改变工作流，而不是复述参数表。".into(),
+            angle_en: "Compare the old and new model on one real task, then show whether the extra capability changes a workflow instead of reciting a spec sheet.".into(),
+            format_zh: "60 秒实测 + 能力/成本对照卡".into(),
+            format_en: "60-second test + capability/cost comparison card".into(),
+            evidence_zh: "引用官方能力表与你的同任务对比；不要把官方 benchmark 当成你的结果。".into(),
+            evidence_en: "Cite the official capability table and your same-task comparison; do not treat the vendor benchmark as your result.".into(),
+            counterpoint_zh: "没有自己的任务和限制，这条就只能算发布信息。".into(),
+            counterpoint_en: "Without your own task and limitation, this remains launch information rather than judgment.".into(),
+        };
+    }
+    if contains_any(
+        &haystack,
+        &[
             "latency",
             "gpu",
             "inference",
             "sagemaker",
             "endpoint",
             "延迟",
-            "推理",
+            "推理延迟",
+            "推理服务",
             "算力",
         ],
     ) {
@@ -728,7 +803,6 @@ fn fallback_creator_profile(story: &Story) -> FallbackCreatorProfile {
             "version",
             "migration",
             "开源",
-            "发布",
             "版本",
             "迁移",
         ],
@@ -892,6 +966,53 @@ fn mock_creator_pack(top: &[&Story]) -> CreatorPack {
                 }
             })
             .collect(),
+    }
+}
+
+fn mock_taste_memo(top: &[&Story]) -> TasteMemo {
+    TasteMemo {
+        summary_zh: "今天值得下注的不是发布本身，而是能用一个真实任务证明的工作方式变化。".into(),
+        summary_en:
+            "The worthwhile bet today is not the launch itself, but a workflow change that can be proved with one real task."
+                .into(),
+        bets: top
+            .iter()
+            .take(3)
+            .map(|story| {
+                let profile = fallback_creator_profile(story);
+                TasteBet {
+                    story_id: story.id.clone(),
+                    title_zh: story.title_zh.clone(),
+                    title_en: story.title_en.clone(),
+                    verdict_zh: "值得做，但先补自己的考场".into(),
+                    verdict_en: "Worth doing, but add your own test first".into(),
+                    why_zh: profile.angle_zh,
+                    why_en: profile.angle_en,
+                    proof_zh: profile.evidence_zh,
+                    proof_en: profile.evidence_en,
+                    caveat_zh: profile.counterpoint_zh,
+                    caveat_en: profile.counterpoint_en,
+                }
+            })
+            .collect(),
+        declines: vec![TasteDecline {
+            title_zh: "没有自己考场的新模型首发速报".into(),
+            title_en: "A launch-day speed report without your own test".into(),
+            reason_zh: "速度不是个人创作者的护城河；没有实测、限制或取舍，判断无法成立。".into(),
+            reason_en:
+                "Speed is not a solo creator's moat; without a test, limitation or trade-off, there is no judgment."
+                    .into(),
+        }],
+        lessons_zh: vec![
+            "先核对第一句事实，再决定标题里的判断能不能下注。".into(),
+            "把工具名和版本号遮掉后仍然成立的，才是判断。".into(),
+            "放弃没有自己切面的热点，是在保护下一次被信任的额度。".into(),
+        ],
+        lessons_en: vec![
+            "Check the first factual claim before deciding whether the headline deserves a bet.".into(),
+            "A judgment is what remains after every tool name and version number is removed.".into(),
+            "Declining a hot topic without your own angle protects the credibility of the next piece.".into(),
+        ],
     }
 }
 
@@ -1079,6 +1200,22 @@ Each angle must be materially different in point of view and format. Do not reus
 Prefer tension, before/after, cost changes, workflow changes, surprising demos, failures and unresolved debates. Never invent quotes, numbers or links."#;
 
 const CREATOR_USER: &str = "Create a source-grounded bilingual creator board for these stories.";
+
+const TASTE_SYSTEM: &str = r#"You are the taste and judgment editor for an AI creator.
+The user's taste framework says: taste is a choice made where there is no standard answer; coverage is not taste; facts are checked before judgment; a topic deserves a video only when the creator can add a real test, workflow, limitation, public judgment or named trade-off.
+Return only valid JSON matching this shape:
+{"summary_zh":"...","summary_en":"...","bets":[{"story_id":"...","title_zh":"...","title_en":"...","verdict_zh":"值得下注/值得做但先补实验/只做证据","verdict_en":"...","why_zh":"...","why_en":"...","proof_zh":"...","proof_en":"...","caveat_zh":"...","caveat_en":"..."}],"declines":[{"title_zh":"...","title_en":"...","reason_zh":"...","reason_en":"..."}],"lessons_zh":["..."],"lessons_en":["..."]}
+Rules:
+- Pick 2-3 bets and 0-2 declines from the supplied stories only.
+- A bet must say why this creator can carry it: a real test, workflow, limitation, named judgment or original trade-off. If none exists, make it evidence-only or decline it.
+- Distinguish fact from judgment. Names, numbers, dates, versions and “first/only/best” claims must be source-checked; never turn a judgment into a fact.
+- Do not reward speed-only coverage, empty lists, “封神/颠覆/赋能/全网最” language, generic AI voice or conclusions that would survive after every tool name is removed.
+- proof should describe the missing experiment/evidence the creator must add. caveat should state what would falsify or limit the judgment.
+- lessons must transfer to future stories; do not restate the news.
+- Write Chinese and English independently, not word-for-word translations.
+Never invent quotes, numbers or links."#;
+
+const TASTE_USER: &str = "Produce a daily source-grounded taste memo: what to bet on, what to decline, and what to remember.";
 
 const ACTION_SYSTEM: &str = r#"You are a Tree-of-Thoughts action planner for a non-technical AI user.
 Generate 3-5 candidate actions. For each, score impact, feasibility, speed and confidence from 0-10.

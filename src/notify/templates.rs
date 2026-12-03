@@ -67,6 +67,11 @@ pub fn feishu_digest_card(brief: &Brief) -> Value {
         }
     }
 
+    if let Some(taste) = taste_markdown(brief) {
+        elements.push(json!({"tag": "hr"}));
+        elements.push(json!({"tag": "markdown", "content": taste}));
+    }
+
     if let Some(item) = lead {
         elements.push(json!({"tag": "hr"}));
         let tip_line = if user_tip(item, brief).is_empty() {
@@ -612,6 +617,7 @@ pub fn email_digest_html(primary: &Brief, secondary: Option<&Brief>) -> String {
             )
         })
         .unwrap_or_default();
+    let taste_html = taste_email_html(primary);
     let heading = match primary.slot.as_str() {
         "evening" => "晚上好，<br>今天再看三件事。",
         _ => "早上好，<br>今天先看这三件事。",
@@ -638,7 +644,7 @@ pub fn email_digest_html(primary: &Brief, secondary: Option<&Brief>) -> String {
                 <div style=\"margin:14px 0 7px;padding-top:11px;border-top:1px solid #e8ded0;font-size:10px;font-weight:800;letter-spacing:.1em;color:#a09383;\">ENGLISH</div>
                 {}
               </div>
-              {}{}{}{}{}{}
+              {}{}{}{}{}{}{}
               <p style=\"margin:22px 0 0;color:#a09383;font-size:10px;line-height:1.6;\">Po Radar · 117 个信源 · {}</p>
             </td></tr></table>
           </td></tr></table>
@@ -651,6 +657,7 @@ pub fn email_digest_html(primary: &Brief, secondary: Option<&Brief>) -> String {
         summary_zh,
         summary_en,
         creator_html,
+        taste_html,
         lead_html,
         quick_html,
         action_html,
@@ -859,6 +866,125 @@ fn user_tip<'a>(item: &'a TopSignal, brief: &Brief) -> &'a str {
     }
 }
 
+fn taste_markdown(brief: &Brief) -> Option<String> {
+    let memo = brief.taste_memo.as_ref()?;
+    let mut out = format!(
+        "**{}**\n{}",
+        section_label(brief, "今日品味判断", "TODAY'S TASTE CALL"),
+        if is_zh(brief) {
+            &memo.summary_zh
+        } else {
+            &memo.summary_en
+        }
+    );
+    if let Some(bet) = memo.bets.first() {
+        let title = if is_zh(brief) {
+            &bet.title_zh
+        } else {
+            &bet.title_en
+        };
+        let verdict = if is_zh(brief) {
+            &bet.verdict_zh
+        } else {
+            &bet.verdict_en
+        };
+        let why = if is_zh(brief) {
+            &bet.why_zh
+        } else {
+            &bet.why_en
+        };
+        out.push_str(&format!(
+            "\n\n**{}** {} · {}\n{}",
+            section_label(brief, "值得下注", "WORTH A BET"),
+            title,
+            verdict,
+            why
+        ));
+    }
+    if let Some(decline) = memo.declines.first() {
+        let title = if is_zh(brief) {
+            &decline.title_zh
+        } else {
+            &decline.title_en
+        };
+        let reason = if is_zh(brief) {
+            &decline.reason_zh
+        } else {
+            &decline.reason_en
+        };
+        out.push_str(&format!(
+            "\n\n**{}** {}\n{}",
+            section_label(brief, "今天不跟", "DECLINED TODAY"),
+            title,
+            reason
+        ));
+    }
+    let lessons = if is_zh(brief) {
+        &memo.lessons_zh
+    } else {
+        &memo.lessons_en
+    };
+    if !lessons.is_empty() {
+        out.push_str(&format!(
+            "\n\n**{}**\n{}",
+            section_label(brief, "留给下一次的经验", "LESSONS FOR NEXT TIME"),
+            lessons
+                .iter()
+                .take(2)
+                .map(|lesson| format!("- {lesson}"))
+                .collect::<Vec<_>>()
+                .join("\n")
+        ));
+    }
+    Some(out)
+}
+
+fn taste_email_html(brief: &Brief) -> String {
+    let Some(memo) = brief.taste_memo.as_ref() else {
+        return String::new();
+    };
+    let summary = if is_zh(brief) {
+        &memo.summary_zh
+    } else {
+        &memo.summary_en
+    };
+    let mut body = format!(
+        "<div style=\"margin:24px 0;padding:18px 20px;border-radius:18px;background:#edf1e7;\">
+           <div style=\"font-size:10px;font-weight:800;letter-spacing:.1em;color:#72805c;text-transform:uppercase;\">今日品味判断 · TODAY'S TASTE CALL</div>
+           <h2 style=\"margin:7px 0 5px;font-size:19px;line-height:1.3;color:#332d27;\">{}</h2>",
+        escape_html(summary)
+    );
+    if let Some(bet) = memo.bets.first() {
+        body.push_str(&format!(
+            "<p style=\"margin:12px 0 0;color:#596449;font-size:12px;line-height:1.6;\"><b>值得下注：</b> {} · {}</p>
+             <p style=\"margin:5px 0 0;color:#596449;font-size:12px;line-height:1.6;\">{}</p>",
+            escape_html(if is_zh(brief) { &bet.title_zh } else { &bet.title_en }),
+            escape_html(if is_zh(brief) { &bet.verdict_zh } else { &bet.verdict_en }),
+            escape_html(if is_zh(brief) { &bet.why_zh } else { &bet.why_en })
+        ));
+    }
+    if let Some(decline) = memo.declines.first() {
+        body.push_str(&format!(
+            "<p style=\"margin:12px 0 0;padding-top:10px;border-top:1px solid #dce3d2;color:#72805c;font-size:11px;line-height:1.55;\"><b>今天不跟：</b> {} — {}</p>",
+            escape_html(if is_zh(brief) { &decline.title_zh } else { &decline.title_en }),
+            escape_html(if is_zh(brief) { &decline.reason_zh } else { &decline.reason_en })
+        ));
+    }
+    let lessons = if is_zh(brief) {
+        &memo.lessons_zh
+    } else {
+        &memo.lessons_en
+    };
+    if !lessons.is_empty() {
+        body.push_str(&format!(
+            "<p style=\"margin:12px 0 0;color:#72805c;font-size:11px;line-height:1.55;\"><b>经验：</b> {}</p>",
+            escape_html(&lessons[0])
+        ));
+    }
+    body.push_str("</div>");
+    body
+}
+
 fn creator_title<'a>(angle: &'a CreatorAngle, brief: &Brief) -> &'a str {
     if is_zh(brief) {
         if angle.title_zh.is_empty() {
@@ -1038,7 +1164,8 @@ fn escape_html(value: &str) -> String {
 mod tests {
     use super::*;
     use crate::models::{
-        ActionOption, ActionPlan, BriefSection, CreatorAngle, CreatorPack, TopSignal,
+        ActionOption, ActionPlan, BriefSection, CreatorAngle, CreatorPack, TasteBet, TasteDecline,
+        TasteMemo, TopSignal,
     };
 
     fn sample_brief() -> Brief {
@@ -1127,6 +1254,32 @@ mod tests {
                     source_url: "https://example.com/openai".into(),
                 }],
             }),
+            taste_memo: Some(TasteMemo {
+                summary_zh: "今天值得下注的是能用一个真实任务证明的工作方式变化。".into(),
+                summary_en: "The worthwhile bet is a workflow change proved by one real task."
+                    .into(),
+                bets: vec![TasteBet {
+                    story_id: "s1".into(),
+                    title_zh: "OpenAI 发布新的多模态推理模型".into(),
+                    title_en: "OpenAI introduces a new multimodal reasoning model".into(),
+                    verdict_zh: "值得做，但先补自己的考场".into(),
+                    verdict_en: "Worth doing, but add your own test first".into(),
+                    why_zh: "这条题需要你的实测，而不是转述发布说明。".into(),
+                    why_en: "This needs your own test, not a launch-post recap.".into(),
+                    proof_zh: "补一次真实任务对比。".into(),
+                    proof_en: "Add one real-task comparison.".into(),
+                    caveat_zh: "如果无法实测，就降级为证据。".into(),
+                    caveat_en: "If you cannot test it, demote it to evidence.".into(),
+                }],
+                declines: vec![TasteDecline {
+                    title_zh: "没有自己考场的新模型首发速报".into(),
+                    title_en: "Launch-day speed report without a test".into(),
+                    reason_zh: "速度不是个人创作者的护城河。".into(),
+                    reason_en: "Speed is not a solo creator's moat.".into(),
+                }],
+                lessons_zh: vec!["遮掉工具名后还成立，才是判断。".into()],
+                lessons_en: vec!["A judgment survives after every tool name is removed.".into()],
+            }),
             ..Default::default()
         }
     }
@@ -1142,6 +1295,7 @@ mod tests {
         assert!(rendered.contains("这跟你有什么关系"));
         assert!(rendered.contains("今天可以怎么用"));
         assert!(rendered.contains("今日可以写"));
+        assert!(rendered.contains("今日品味判断"));
         assert!(!rendered.contains("\"tag\":\"action\""));
         assert!(rendered.contains("\"type\":\"open_url\""));
         assert!(rendered.contains("\"pc_url\""));
@@ -1157,6 +1311,7 @@ mod tests {
         assert!(email.contains("OpenAI introduces a new multimodal reasoning model"));
         assert!(email.contains("拿一张工作截图"));
         assert!(email.contains("CREATOR BOARD"));
+        assert!(email.contains("TASTE CALL"));
         assert!(email.contains(&public_brief_url().unwrap()));
     }
 

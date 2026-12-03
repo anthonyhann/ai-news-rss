@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.2.0-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.3.0-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -16,8 +16,9 @@ Po Radar 是一个自托管的 AI 情报台，由原创陪伴角色 **Po** 担�
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
 
-## 0.2.0 更新
+## 0.3.0 更新
 
+- **品味判断层**：结合 `品味判断力` 的方法，每天区分“值得下注 / 只做证据 / 今天不跟”，并给出要补的证据、可能推翻判断的条件和可迁移经验。
 - **每日创作板**：从当日高分信号中提炼 3 个可直接开写的选题，每个选题包含开头钩子、独特角度、适合形式、可引用素材、反方提醒和原始链接。
 - **普通人解读层**：简报统一回答“发生了什么、这跟你有什么关系、今天可以怎么用”，技术术语在首次出现时用日常语言解释。
 - **更强的分发能力**：创作板和解读层同时进入网页、飞书、企业微信、钉钉、Telegram 和邮件；邮件为单封中英合并版。
@@ -61,6 +62,7 @@ AI 信息散落在实验室博客、X、YouTube、Reddit、Hacker News、GitHub�
 | 去重 | 规范化 URL、SHA-256 内容哈希、SimHash 分桶、标题 Jaccard、模型事件合并 |
 | 评分 | 0–100 编辑评分，含非 AI、传言、无原文链接、过期内容的硬上限 |
 | 简报 | 面向普通 AI 用户的中英双语解读 + 每日创作板：发生了什么、跟你有什么关系、今天可以怎么用；每个选题附钩子、独特角度、适合形式、可引用素材和反方提醒 |
+| 品味 | 按“什么值得下注、什么只能当证据、什么应该放弃”做每日判断，区分事实与判断，并沉淀可迁移经验 |
 | 容错 | 模型超时/重试可配置，Digest 失败时自动降级生成；创作板按新闻类型生成差异化角度 |
 | 行动 | 思维树生成 3–5 个候选行动，按影响、可行性、见效速度、置信度选择；候选评分在简报中公开可见 |
 | 告警 | ≥90 分、置信度 ≥0.80、24 小时故事去重，支持实质性更新 |
@@ -110,7 +112,7 @@ Score：0–100 编辑评分 + 确定性硬上限
         └── ≥90 分且置信度 ≥0.80 → 即时告警
         │
         ▼
-Editor model → 人话解读 + 每日创作板 + 思维树行动建议
+Editor model → 人话解读 + 每日创作板 + 品味判断 + 思维树行动建议
         │
         ├── 模型超时 → 确定性降级简报与差异化创作板
         └── 正常完成 → 真实模型双语简报

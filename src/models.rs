@@ -418,6 +418,60 @@ pub struct CreatorPack {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct TasteBet {
+    #[serde(default)]
+    pub story_id: String,
+    #[serde(default)]
+    pub title_zh: String,
+    #[serde(default)]
+    pub title_en: String,
+    #[serde(default)]
+    pub verdict_zh: String,
+    #[serde(default)]
+    pub verdict_en: String,
+    #[serde(default)]
+    pub why_zh: String,
+    #[serde(default)]
+    pub why_en: String,
+    #[serde(default)]
+    pub proof_zh: String,
+    #[serde(default)]
+    pub proof_en: String,
+    #[serde(default)]
+    pub caveat_zh: String,
+    #[serde(default)]
+    pub caveat_en: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct TasteDecline {
+    #[serde(default)]
+    pub title_zh: String,
+    #[serde(default)]
+    pub title_en: String,
+    #[serde(default)]
+    pub reason_zh: String,
+    #[serde(default)]
+    pub reason_en: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct TasteMemo {
+    #[serde(default)]
+    pub summary_zh: String,
+    #[serde(default)]
+    pub summary_en: String,
+    #[serde(default)]
+    pub bets: Vec<TasteBet>,
+    #[serde(default)]
+    pub declines: Vec<TasteDecline>,
+    #[serde(default)]
+    pub lessons_zh: Vec<String>,
+    #[serde(default)]
+    pub lessons_en: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct Brief {
     pub schema_version: u32,
     pub date: String,
@@ -431,6 +485,8 @@ pub struct Brief {
     pub action_plan: Option<ActionPlan>,
     #[serde(default)]
     pub creator_pack: Option<CreatorPack>,
+    #[serde(default)]
+    pub taste_memo: Option<TasteMemo>,
     #[serde(default)]
     pub markdown: String,
     #[serde(default)]

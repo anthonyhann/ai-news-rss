@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.2.0-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.3.0-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -24,8 +24,9 @@ traceable path back to the original source.
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
 
-## What's New in 0.2.0
+## What's New in 0.3.0
 
+- **Taste judgment layer**: turns the `品味判断力` framework into a daily call on what to bet on, what is evidence-only, what to decline, what proof is missing, what would falsify the judgment and what lesson transfers.
 - **Daily creator board**: turns the strongest signals into three publishable ideas, each with a hook, distinct angle, format, evidence, counterpoint and source link.
 - **Plain-language layer**: every brief answers what happened, what it means for you and what you can try today, with jargon explained inline.
 - **Stronger delivery**: the creator board and plain-language layer flow into the web app, Feishu, WeCom, DingTalk, Telegram and one merged bilingual email.
@@ -87,6 +88,7 @@ GitHub, Telegram, WeChat RSS bridges, and newsletters. Most aggregators stop at
 | Deduplication | canonical URLs, SHA-256 content hashes, SimHash buckets, title Jaccard, model event merge |
 | Scoring | 0–100 editorial rubric with hard caps for non-AI, rumors, missing links, and stale content |
 | Briefs | Plain-language Chinese and English editions plus a creator board: each idea includes a hook, distinct angle, format, evidence and counterpoint |
+| Taste | Daily judgment on what to bet on, what is evidence-only and what to decline; separates facts from judgments and records transferable lessons |
 | Resilience | Configurable model timeout/retries, deterministic digest fallback, and story-specific creator angles when the model is unavailable |
 | Action plan | Tree-of-Thoughts generates 3–5 candidates ranked by impact, feasibility, speed and confidence; score summaries are visible in the brief |
 | Alerts | score ≥ 90, confidence ≥ 0.80, 24-hour story deduplication, optional material follow-ups |
@@ -144,7 +146,7 @@ Score: 0–100 editorial rubric + deterministic hard caps
         └── score ≥ 90 + confidence ≥ 0.80 → alert
         │
         ▼
-Editor model → plain-language brief + creator board + Tree-of-Thoughts action plan
+Editor model → plain-language brief + creator board + taste memo + Tree-of-Thoughts action plan
         │
         ├── model timeout → deterministic fallback brief + varied creator board
         └── success → real-model bilingual brief

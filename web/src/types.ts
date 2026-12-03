@@ -95,6 +95,36 @@ export interface CreatorPack {
   angles: CreatorAngle[];
 }
 
+export interface TasteBet {
+  story_id: string;
+  title_zh: string;
+  title_en: string;
+  verdict_zh: string;
+  verdict_en: string;
+  why_zh: string;
+  why_en: string;
+  proof_zh: string;
+  proof_en: string;
+  caveat_zh: string;
+  caveat_en: string;
+}
+
+export interface TasteDecline {
+  title_zh: string;
+  title_en: string;
+  reason_zh: string;
+  reason_en: string;
+}
+
+export interface TasteMemo {
+  summary_zh: string;
+  summary_en: string;
+  bets: TasteBet[];
+  declines: TasteDecline[];
+  lessons_zh: string[];
+  lessons_en: string[];
+}
+
 export interface SourceHealth {
   source_id: string;
   name: string;
@@ -150,6 +180,7 @@ export interface Brief {
   top_signals: Brief["sections"][number]["items"];
   action_plan?: ActionPlan;
   creator_pack?: CreatorPack;
+  taste_memo?: TasteMemo;
   markdown: string;
   model: string;
 }

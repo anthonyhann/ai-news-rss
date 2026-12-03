@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { loadBrief, loadFeed } from "./data";
 import PoAvatar from "./PoAvatar";
-import type { Brief, BriefSummary, CreatorPack, FeedPayload, Lang, Story } from "./types";
+import type { Brief, BriefSummary, CreatorPack, FeedPayload, Lang, Story, TasteMemo } from "./types";
 
 type View = "today" | "briefs" | "sources" | "alerts" | "archive" | "about";
 
@@ -648,6 +648,7 @@ function Briefs(props: {
       selected.creator_pack && hasVariedCreatorAngles(selected.creator_pack)
         ? selected.creator_pack
         : fallbackCreatorPack(selected);
+    const tasteMemo = selected.taste_memo ?? fallbackTasteMemo(selected, creatorPack);
     const showActionPlan =
       !!selected.action_plan &&
       (briefLanguage === "zh" ||
@@ -675,6 +676,7 @@ function Briefs(props: {
           {creatorPack.angles.length > 0 && (
             <CreatorBoard pack={creatorPack} lang={briefLanguage} t={t} />
           )}
+          <TasteMemoBoard memo={tasteMemo} lang={briefLanguage} t={t} />
           {selected.sections.map((section) => (
             <section className="brief-section" key={section.title_en}>
               <h3>{briefLanguage === "zh" ? section.title_zh : section.title_en}</h3>
@@ -879,6 +881,59 @@ function CreatorBoard({ pack, lang, t }: { pack: CreatorPack; lang: Lang; t: (zh
   );
 }
 
+function TasteMemoBoard({ memo, lang, t }: { memo: TasteMemo; lang: Lang; t: (zh: string, en: string) => string }) {
+  return (
+    <section className="taste-board">
+      <div className="taste-board-head">
+        <span className="eyebrow">{t("今日品味判断", "TODAY'S TASTE CALL")}</span>
+        <h3>{localizedText(memo.summary_zh, memo.summary_en, lang)}</h3>
+      </div>
+      <div className="taste-bet-grid">
+        {memo.bets.slice(0, 3).map((bet, index) => (
+          <article className="taste-bet" key={`${bet.story_id}-${index}`}>
+            <div className="taste-bet-top">
+              <span className="creator-index">{String(index + 1).padStart(2, "0")}</span>
+              <span className="taste-verdict">{localizedText(bet.verdict_zh, bet.verdict_en, lang)}</span>
+            </div>
+            <h4>{localizedText(bet.title_zh, bet.title_en, lang)}</h4>
+            <div className="taste-field">
+              <span>{t("为什么值得下注", "WHY IT IS WORTH A BET")}</span>
+              <p>{localizedText(bet.why_zh, bet.why_en, lang)}</p>
+            </div>
+            <div className="taste-field">
+              <span>{t("你要补的证据", "PROOF TO ADD")}</span>
+              <p>{localizedText(bet.proof_zh, bet.proof_en, lang)}</p>
+            </div>
+            <div className="taste-field taste-caveat">
+              <span>{t("什么会推翻它", "WHAT WOULD FALSIFY IT")}</span>
+              <p>{localizedText(bet.caveat_zh, bet.caveat_en, lang)}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+      <div className="taste-bottom">
+        <div>
+          <span className="eyebrow">{t("今天不跟", "DECLINED TODAY")}</span>
+          {memo.declines.length > 0 ? memo.declines.map((item, index) => (
+            <div className="taste-decline" key={`${item.title_zh}-${index}`}>
+              <strong>{localizedText(item.title_zh, item.title_en, lang)}</strong>
+              <p>{localizedText(item.reason_zh, item.reason_en, lang)}</p>
+            </div>
+          )) : <p className="taste-empty">{t("今天没有明确放弃项，先不要为了更新而更新。", "No explicit decline today; do not publish just to fill the calendar.")}</p>}
+        </div>
+        <div>
+          <span className="eyebrow">{t("留给下一次的经验", "LESSONS FOR NEXT TIME")}</span>
+          <ol className="taste-lessons">
+            {(lang === "zh" ? memo.lessons_zh : memo.lessons_en).slice(0, 4).map((lesson, index) => (
+              <li key={`${lesson}-${index}`}>{lesson}</li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function fallbackCreatorPack(brief: Brief): CreatorPack {
   const seen = new Set<string>();
   const signals = [...brief.top_signals, ...brief.sections.flatMap((section) => section.items)]
@@ -901,6 +956,48 @@ function fallbackCreatorPack(brief: Brief): CreatorPack {
       ...fallbackCreatorAngle(item),
       source_url: item.url,
     })),
+  };
+}
+
+function fallbackTasteMemo(brief: Brief, creatorPack: CreatorPack): TasteMemo {
+  const signals = [...brief.top_signals, ...brief.sections.flatMap((section) => section.items)];
+  const bets = creatorPack.angles.slice(0, 3).map((angle) => ({
+    story_id: angle.story_id,
+    title_zh: angle.title_zh,
+    title_en: angle.title_en,
+    verdict_zh: "值得做，但先补自己的考场",
+    verdict_en: "Worth doing, but add your own test first",
+    why_zh: angle.angle_zh,
+    why_en: angle.angle_en,
+    proof_zh: angle.evidence_zh,
+    proof_en: angle.evidence_en,
+    caveat_zh: angle.counterpoint_zh,
+    caveat_en: angle.counterpoint_en,
+  }));
+  return {
+    summary_zh: signals.length
+      ? "今天值得下注的，不是多知道一条发布，而是能用真实任务证明、并能被下一次修正的判断。"
+      : "今天没有足够素材，不为了更新而更新。",
+    summary_en: signals.length
+      ? "The bet today is not another launch headline, but a judgment that can be proved with a real task and corrected later."
+      : "There is not enough material today; do not publish just to fill the calendar.",
+    bets,
+    declines: [{
+      title_zh: "没有自己考场的新模型首发速报",
+      title_en: "A launch-day speed report without your own test",
+      reason_zh: "速度不是个人创作者的护城河；没有实测、限制或取舍，判断无法成立。",
+      reason_en: "Speed is not a solo creator's moat; without a test, limitation or trade-off, there is no judgment.",
+    }],
+    lessons_zh: [
+      "先核对第一句事实，再决定标题里的判断能不能下注。",
+      "把工具名和版本号遮掉后仍然成立的，才是判断。",
+      "放弃没有自己切面的热点，是在保护下一次被信任的额度。",
+    ],
+    lessons_en: [
+      "Check the first factual claim before deciding whether the headline deserves a bet.",
+      "A judgment is what remains after every tool name and version number is removed.",
+      "Declining a hot topic without your own angle protects the credibility of the next piece.",
+    ],
   };
 }
 
@@ -929,7 +1026,7 @@ function fallbackCreatorAngle(item: Brief["sections"][number]["items"][number]) 
       counterpoint_en: "Check consent and commercial-use limits first; do not imply anyone's voice can be cloned freely.",
     };
   }
-  if (has(["latency", "gpu", "inference", "sagemaker", "endpoint", "延迟", "推理", "算力"])) {
+  if (has(["latency", "gpu", "inference", "sagemaker", "endpoint", "延迟", "推理延迟", "推理服务", "算力"])) {
     return {
       hook_zh: `AI 变慢不一定是模型问题：${item.title_zh}，真正影响用户体验的是哪一段？`,
       hook_en: `Slower AI is not always a model problem: where does user experience actually break in ${item.title_en}?`,
@@ -943,7 +1040,7 @@ function fallbackCreatorAngle(item: Brief["sections"][number]["items"][number]) 
       counterpoint_en: "Bottlenecks differ by workload; treat one platform's metric as a clue, not a universal conclusion.",
     };
   }
-  if (has(["release", "github", "open source", "version", "migration", "开源", "发布", "版本", "迁移"])) {
+  if (has(["github", "open source", "version", "migration", "开源", "版本", "迁移"])) {
     return {
       hook_zh: `别只看版本号：${item.title_zh}，升级后最可能踩坑的是哪一步？`,
       hook_en: `Don't just read the version number: where is the most likely upgrade trap in ${item.title_en}?`,
@@ -983,6 +1080,21 @@ function fallbackCreatorAngle(item: Brief["sections"][number]["items"][number]) 
       evidence_en: "Cite the price, quota and billing rules; list regional and hidden costs separately.",
       counterpoint_zh: "注意隐藏成本、配额和地区差异，别把宣传价当成最终账单。",
       counterpoint_en: "Watch for hidden costs, quotas and regional differences; the advertised price is not the final bill.",
+    };
+  }
+  if (has(["model", "multimodal", "gpt", "claude", "gemini", "模型", "多模态"])
+    && !has(["price", "pricing", "cost", "价格", "费用", "成本", "降价"])) {
+    return {
+      hook_zh: `又一个新模型：${item.title_zh}，但普通用户该拿它做什么？`,
+      hook_en: `Another new model: what should a normal user actually do with ${item.title_en}?`,
+      angle_zh: "用一个真实任务对比新旧模型，讲清楚多出来的能力是否改变工作流，而不是复述参数表。",
+      angle_en: "Compare the old and new model on one real task, then show whether the extra capability changes a workflow instead of reciting a spec sheet.",
+      format_zh: "60 秒实测 + 能力/成本对照卡",
+      format_en: "60-second test + capability/cost comparison card",
+      evidence_zh: "引用官方能力表与你的同任务对比；不要把官方 benchmark 当成你的结果。",
+      evidence_en: "Cite the official capability table and your same-task comparison; do not treat the vendor benchmark as your result.",
+      counterpoint_zh: "没有自己的任务和限制，这条就只能算发布信息。",
+      counterpoint_en: "Without your own task and limitation, this remains launch information rather than judgment.",
     };
   }
   if (has(["agent", "workflow", "automation", "代理", "工作流", "自动化"])) {
