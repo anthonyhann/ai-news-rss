@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.4.0-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.4.1-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -16,6 +16,14 @@ Po Radar 是一个自托管的 AI 情报台，由原创陪伴角色 **Po** 担�
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
 
+## 0.4.1 修复
+
+- **降级日报更可读**：模型限流或不可用时，确定性模板会清理 GitHub release 的 Markdown 标记、折叠多余空白、截断超长摘要，并把 `owner/repo: v0.30.0` 转成更易读的 `vllm v0.30.0`。
+- **羊毛判定更严格**：普通“开源工具介绍”不再自动算作羊毛；必须命中免费额度、试用、折扣、学生/教育优惠或明确的 MIT/Apache/开源许可证信号。
+- **线上同步**：修复同时写入 Markdown、网页、飞书、企业微信、钉钉、Telegram 与邮件模板。
+
+对应 Git tag：`v0.4.1`。
+
 ## 0.4.0 更新
 
 - **情报与羊毛板块**：每份简报新增最多 2 条“情报”和最多 4 条“羊毛”。情报写清事实、Po 的判断与来源可追溯状态；羊毛写清提供什么、谁可以领、截止时间、核验状态和合规边界。
@@ -23,8 +31,6 @@ Po Radar 是一个自托管的 AI 情报台，由原创陪伴角色 **Po** 担�
 - **严格合规过滤**：只收录公开合法、能回到来源的免费额度、试用、折扣、学生/教育优惠、公测资格或开源许可。共享账号、共享 VIP、改区、绕过付费墙、破解、代充、批量注册等灰产路径一律排除。
 - **宁缺毋滥**：没有足够可靠的情报或许可证明确的羊毛时，页面与推送显示诚实的空状态，不为了填栏目编造优惠。
 - **全渠道同步**：网页、飞书、企业微信、钉钉、Telegram 和邮件都会展示情报/羊毛；模型返回可疑链接或灰产内容时，服务端会二次清洗并回退到规则生成。
-
-对应 Git tag：`v0.4.0`。
 
 ## 0.3.0 更新
 

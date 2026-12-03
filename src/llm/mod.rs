@@ -1128,8 +1128,12 @@ const LEGITIMATE_OFFER_TERMS: &[&str] = &[
     "trial credits",
     "no cost",
     "at no cost",
-    "open source",
-    "open-source",
+    "open-source license",
+    "open-source licence",
+    "open source license",
+    "open source licence",
+    "released under the mit license",
+    "released under the apache license",
     "mit license",
     "apache license",
     "beta access",
@@ -1182,11 +1186,17 @@ fn mock_opportunity_pack(top: &[&Story]) -> OpportunityPack {
                 .sources
                 .iter()
                 .find(|source| !source.url.trim().is_empty())?;
-            let (title_zh, title_en) = bilingual_pair(&story.title_zh, &story.title_en);
-            let (fact_zh, fact_en) = bilingual_pair(&story.summary_zh, &story.summary_en);
+            let (title_zh, title_en) = bilingual_pair(
+                &clean_report_title(&story.title_zh),
+                &clean_report_title(&story.title_en),
+            );
+            let (fact_zh, fact_en) = bilingual_pair(
+                &clean_report_text(&story.summary_zh),
+                &clean_report_text(&story.summary_en),
+            );
             let (judgment_zh, judgment_en) = bilingual_pair(
-                &story.why_it_matters,
-                &story.why_it_matters_en,
+                &clean_report_text(&story.why_it_matters),
+                &clean_report_text(&story.why_it_matters_en),
             );
             let (verification_zh, verification_en) = opportunity_verification(story);
             Some(IntelItem {
@@ -1249,8 +1259,14 @@ fn deal_from_story(story: &Story) -> Option<DealItem> {
         return None;
     }
 
-    let (title_zh, title_en) = bilingual_pair(&story.title_zh, &story.title_en);
-    let (offer_zh, offer_en) = bilingual_pair(&story.summary_zh, &story.summary_en);
+    let (title_zh, title_en) = bilingual_pair(
+        &clean_report_title(&story.title_zh),
+        &clean_report_title(&story.title_en),
+    );
+    let (offer_zh, offer_en) = bilingual_pair(
+        &clean_report_text(&story.summary_zh),
+        &clean_report_text(&story.summary_en),
+    );
     let offer_zh = if offer_zh.is_empty() {
         title_zh.clone()
     } else {
@@ -1612,6 +1628,37 @@ fn bilingual_pair(zh: &str, en: &str) -> (String, String) {
         en = zh.clone();
     }
     (zh, en)
+}
+
+fn clean_report_title(value: &str) -> String {
+    let cleaned = clean_report_text(value);
+    if let Some((repo, version)) = cleaned.split_once(':') {
+        let version = version.trim();
+        if repo.contains('/')
+            && version
+                .chars()
+                .next()
+                .is_some_and(|first| first == 'v' || first.is_ascii_digit())
+        {
+            let repo = repo.rsplit('/').next().unwrap_or(repo).trim();
+            return truncate_chars(&format!("{repo} {version}"), 120);
+        }
+    }
+    truncate_chars(&cleaned, 120)
+}
+
+fn clean_report_text(value: &str) -> String {
+    let cleaned = value.replace(['\n', '#', '*', '`'], " ");
+    let normalized = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
+    truncate_chars(&normalized, 320)
+}
+
+fn truncate_chars(value: &str, max_chars: usize) -> String {
+    let mut out = value.chars().take(max_chars).collect::<String>();
+    if value.chars().count() > max_chars {
+        out.push('…');
+    }
+    out
 }
 
 fn fill_pair(zh: &mut String, en: &mut String, fallback_zh: &str, fallback_en: &str) {
@@ -2106,5 +2153,51 @@ mod tests {
         assert!(sanitized.intel.is_empty());
         assert!(sanitized.deals.is_empty());
         assert!(sanitized.note_zh.contains("共享账号"));
+    }
+
+    #[test]
+    fn fallback_opportunity_cleans_release_text_and_requires_a_real_offer() {
+        let mut release = story(
+            "release",
+            "vllm-project/vllm: v0.30.0",
+            "vllm-project/vllm: v0.30.0",
+        );
+        release.summary_zh =
+            "# v0.30.0\n\n## Highlights\n\nThis release adds 762 commits from 315 contributors."
+                .into();
+        release.summary_en = release.summary_zh.clone();
+        release.sources = vec![StorySource {
+            item_id: "release".into(),
+            source_id: "vllm".into(),
+            source_name: "vLLM Releases".into(),
+            tier: 1,
+            url: "https://example.com/vllm".into(),
+            ..Default::default()
+        }];
+        let pack = mock_opportunity_pack(&[&release]);
+        assert_eq!(pack.intel[0].title_zh, "vllm v0.30.0");
+        assert!(!pack.intel[0].fact_zh.contains('#'));
+        assert!(pack.deals.is_empty());
+
+        let mut article = story(
+            "article",
+            "Use Kimi Code CLI with models on Amazon Bedrock",
+            "Use Kimi Code CLI with models on Amazon Bedrock",
+        );
+        article.summary_zh = "Kimi Code CLI is an open source coding agent.".into();
+        article.summary_en = article.summary_zh.clone();
+        article.sources = vec![StorySource {
+            item_id: "article".into(),
+            source_id: "aws".into(),
+            source_name: "AWS Blog".into(),
+            tier: 1,
+            url: "https://example.com/aws".into(),
+            ..Default::default()
+        }];
+        assert!(mock_opportunity_pack(&[&article]).deals.is_empty());
+
+        article.summary_en = "The model weights are released under the MIT license.".into();
+        article.summary_zh = "模型权重以 MIT license 开源发布。".into();
+        assert_eq!(mock_opportunity_pack(&[&article]).deals.len(), 1);
     }
 }

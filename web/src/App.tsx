@@ -1072,12 +1072,12 @@ function fallbackOpportunityPack(brief: Brief): OpportunityPack {
       const verification = verificationCopy(source?.tier, item.sources?.length ?? 0);
       return {
         story_id: item.story_id,
-        title_zh: item.title_zh || item.title_en,
-        title_en: item.title_en || item.title_zh,
-        fact_zh: item.summary_zh || item.summary_en || item.title_zh,
-        fact_en: item.summary_en || item.summary_zh || item.title_en,
-        judgment_zh: item.why_it_matters || "先看它是否改变一个具体工作步骤；如果只是发布信息，先留在观察区。",
-        judgment_en: item.why_it_matters_en || "Check whether it removes a concrete step from a real workflow. If it is only an announcement, keep watching.",
+        title_zh: cleanReportTitle(item.title_zh || item.title_en),
+        title_en: cleanReportTitle(item.title_en || item.title_zh),
+        fact_zh: cleanReportText(item.summary_zh || item.summary_en || item.title_zh),
+        fact_en: cleanReportText(item.summary_en || item.summary_zh || item.title_en),
+        judgment_zh: cleanReportText(item.why_it_matters || "先看它是否改变一个具体工作步骤；如果只是发布信息，先留在观察区。"),
+        judgment_en: cleanReportText(item.why_it_matters_en || "Check whether it removes a concrete step from a real workflow. If it is only an announcement, keep watching."),
         verification_zh: verification.zh,
         verification_en: verification.en,
         source_name: source?.source_name ?? "",
@@ -1093,10 +1093,10 @@ function fallbackOpportunityPack(brief: Brief): OpportunityPack {
     const expiry = offerExpiryCopy(evidence, "zh");
     const verification = verificationCopy(source.tier, item.sources?.length ?? 0);
     return [{
-      title_zh: item.title_zh || item.title_en,
-      title_en: item.title_en || item.title_zh,
-      offer_zh: item.summary_zh || item.title_zh,
-      offer_en: item.summary_en || item.title_en,
+      title_zh: cleanReportTitle(item.title_zh || item.title_en),
+      title_en: cleanReportTitle(item.title_en || item.title_zh),
+      offer_zh: cleanReportText(item.summary_zh || item.title_zh),
+      offer_en: cleanReportText(item.summary_en || item.title_en),
       eligibility_zh: eligibility,
       eligibility_en: offerEligibilityCopy(evidence, "en"),
       expiry_zh: expiry,
@@ -1128,7 +1128,9 @@ const PROHIBITED_OFFER_TERMS = [
 
 const LEGITIMATE_OFFER_TERMS = [
   "free tier", "free plan", "free trial", "free credit", "free credits", "trial credits",
-  "no cost", "at no cost", "open source", "open-source", "mit license", "apache license",
+  "no cost", "at no cost", "open-source license", "open-source licence", "open source license",
+  "open source licence", "released under the mit license", "released under the apache license",
+  "mit license", "apache license",
   "beta access", "public beta", "waitlist", "student plan", "education plan", "discount",
   "coupon", "promo code", "limited-time offer", "free for a month", "free month",
   "free usage", "free version", "免费版", "免费套餐", "免费额度", "免费试用",
@@ -1158,6 +1160,28 @@ function signalOfferSignal(item: Brief["sections"][number]["items"][number]) {
     item.summary_zh,
     item.summary_en,
   ].join(" ").toLowerCase();
+}
+
+function cleanReportText(value: string) {
+  return truncateReportText(
+    value.replace(/\n/g, " ").replace(/[#*`]/g, " ").replace(/\s+/g, " ").trim(),
+    320,
+  );
+}
+
+function cleanReportTitle(value: string) {
+  const cleaned = cleanReportText(value);
+  const [repo, version] = cleaned.split(":");
+  if (repo.includes("/") && version && /^[v\d]/i.test(version.trim())) {
+    const name = repo.split("/").pop()?.trim();
+    if (name) return truncateReportText(`${name} ${version.trim()}`, 120);
+  }
+  return truncateReportText(cleaned, 120);
+}
+
+function truncateReportText(value: string, limit: number) {
+  const chars = [...value];
+  return chars.length > limit ? `${chars.slice(0, limit).join("")}…` : value;
 }
 
 function hasAnyOfferTerm(text: string, terms: string[]) {

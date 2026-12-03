@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.4.0-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.4.1-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -24,6 +24,14 @@ traceable path back to the original source.
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
 
+## What's Fixed in 0.4.1
+
+- **More readable fallback reports**: when the model is rate-limited or unavailable, the deterministic template strips GitHub-release Markdown, collapses whitespace, truncates oversized summaries and turns `owner/repo: v0.30.0` into the cleaner `vllm v0.30.0`.
+- **Stricter deal detection**: a generic “open source tool” article is no longer treated as a deal. The source must mention a free tier, trial, discount, student/education offer, or an explicit MIT/Apache/open-source licence.
+- **Online sync**: the fix also flows into Markdown, the dashboard, Feishu, WeCom, DingTalk, Telegram and email templates.
+
+Git tag: `v0.4.1`.
+
 ## What's New in 0.4.0
 
 - **Intel and deals board**: every brief now carries up to two source-linked intel items and four lawful deals. Intel separates fact, Po's judgment and verification status; deals state the offer, eligibility, expiry, verification and compliance boundary.
@@ -31,8 +39,6 @@ traceable path back to the original source.
 - **Strict compliance filter**: only publicly offered, source-backed free tiers, trials, discounts, student/education offers, beta access and open-source licences are eligible. Shared accounts, shared VIP memberships, region switching, paywall bypasses, cracked tools, account top-ups and bulk registration are excluded.
 - **Honest empty states**: when no reliable intel or lawful deal exists, the web app and push messages say so instead of inventing an offer.
 - **Every channel in sync**: the web app, Feishu, WeCom, DingTalk, Telegram and email all render the new board. The server re-checks model output against known source URLs and prohibited terms, then falls back to deterministic generation if needed.
-
-Git tag: `v0.4.0`.
 
 ## What's New in 0.3.0
 
