@@ -6,6 +6,7 @@ const demoFeed: FeedPayload = {
   total_items: 3,
   sources: [],
   briefs: [],
+  deals: [],
   action_plan: {
     date: new Date().toISOString().slice(0, 10),
     candidates: [

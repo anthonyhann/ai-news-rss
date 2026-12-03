@@ -6,6 +6,7 @@ use std::path::Path;
 use uuid::Uuid;
 
 use crate::config::AppConfig;
+use crate::deals::DealEngine;
 use crate::dedup::{new_story, story_source_from_item};
 use crate::llm::{EventRelation, LlmProvider, MockLlm, OpenAiLlm, sync_brief_markdown};
 use crate::models::{
@@ -21,6 +22,7 @@ pub struct Pipeline {
     pub store: Store,
     pub client: Client,
     pub llm: Box<dyn LlmProvider>,
+    pub deals: DealEngine,
     pub only_source: Option<String>,
 }
 
@@ -41,11 +43,13 @@ impl Pipeline {
             }
             Box::new(MockLlm::new())
         };
+        let deals = DealEngine::new(cfg.deals.request_timeout_seconds)?;
         Ok(Self {
             cfg,
             store,
             client,
             llm,
+            deals,
             only_source: None,
         })
     }
@@ -249,6 +253,7 @@ impl Pipeline {
 
         let date = local_date();
         if with_brief {
+            self.refresh_deals(fixtures).await?;
             let top = self
                 .store
                 .recent_stories(40, self.cfg.pipeline.digest_score)
@@ -257,7 +262,9 @@ impl Pipeline {
             self.store.save_action_plan(&date, &action_plan).await?;
             self.write_actions_public(&action_plan)?;
             let taste_memo = self.write_taste_memo_or_fallback(&date, &top).await?;
-            let opportunity_pack = self.write_opportunity_pack_or_fallback(&date, &top).await?;
+            let opportunity_pack = self
+                .attach_active_deals(self.write_opportunity_pack_or_fallback(&date, &top).await?)
+                .await?;
             let mut brief_count = 0usize;
             let mut briefs = Vec::new();
             let mut creator_pack: Option<CreatorPack> = None;
@@ -298,6 +305,7 @@ impl Pipeline {
     pub async fn brief_only(&self, slot: &str) -> Result<RunStats> {
         let started_at = Utc::now();
         let date = local_date();
+        self.refresh_deals(false).await?;
         let previous = self.store.last_run().await?.unwrap_or_default();
         let top = self
             .store
@@ -307,7 +315,9 @@ impl Pipeline {
         self.store.save_action_plan(&date, &action_plan).await?;
         self.write_actions_public(&action_plan)?;
         let taste_memo = self.write_taste_memo_or_fallback(&date, &top).await?;
-        let opportunity_pack = self.write_opportunity_pack_or_fallback(&date, &top).await?;
+        let opportunity_pack = self
+            .attach_active_deals(self.write_opportunity_pack_or_fallback(&date, &top).await?)
+            .await?;
         let mut run = RunStats {
             id: Uuid::new_v4().to_string(),
             started_at,
@@ -348,6 +358,87 @@ impl Pipeline {
         self.store.save_run(&run).await?;
         self.export(&run).await?;
         Ok(run)
+    }
+
+    async fn refresh_deals(&self, fixtures: bool) -> Result<()> {
+        if fixtures || !self.cfg.deals.enabled {
+            return Ok(());
+        }
+        match self.deals.refresh_if_due(&self.cfg, &self.store).await {
+            Ok(summary) => {
+                if !summary.due {
+                    return Ok(());
+                }
+                tracing::info!(
+                    checked = summary.checked,
+                    active = summary.active,
+                    expired = summary.expired,
+                    retired = summary.retired,
+                    "deals catalog refreshed"
+                );
+                for error in &summary.errors {
+                    tracing::warn!(error, "deal revalidation warning");
+                }
+                for deal in summary
+                    .new_deals
+                    .iter()
+                    .take(self.cfg.deals.max_alerts_per_refresh)
+                {
+                    let key = format!(
+                        "deal:{}:{}",
+                        deal.id,
+                        deal.verified_at
+                            .map(|value| value.to_rfc3339())
+                            .unwrap_or_default()
+                    );
+                    if self.store.was_alerted(&key, 24 * 30).await? {
+                        continue;
+                    }
+                    let receipts = notify::send_deal_alert(&self.cfg.delivery, deal).await;
+                    if receipts.is_empty() {
+                        continue;
+                    }
+                    for receipt in &receipts {
+                        self.store
+                            .record_delivery(None, None, receipt, "alert", &key)
+                            .await?;
+                    }
+                }
+            }
+            Err(error) => tracing::warn!(%error, "deal refresh skipped"),
+        }
+        Ok(())
+    }
+
+    async fn attach_active_deals(
+        &self,
+        pack: Option<OpportunityPack>,
+    ) -> Result<Option<OpportunityPack>> {
+        let deals = self
+            .store
+            .active_deals(
+                self.cfg.deals.max_deals,
+                self.cfg.deals.revalidate_after_days,
+            )
+            .await?;
+        let mut pack = pack.unwrap_or_default();
+        pack.deals = deals;
+        if pack.deals.is_empty() {
+            pack.note_zh =
+                "今天没有通过官方目录复检的合规羊毛。共享账号、改区、绕过付费墙等路径不会收录。"
+                    .into();
+            pack.note_en = "No lawful deal cleared the official catalog recheck today. Shared accounts, region switching and paywall bypasses are never included.".into();
+        } else {
+            pack.note_zh =
+                "羊毛来自官方目录，并在生成简报前自动复检；资格、名额和截止时间仍以官方页面为准。"
+                    .into();
+            pack.note_en = "Deals come from the official catalog and are rechecked before the brief is generated. Eligibility, availability and deadlines still follow the official page.".into();
+        }
+        if pack.intel.is_empty() && pack.deals.is_empty() {
+            Ok(None)
+        } else {
+            Ok(Some(pack))
+        }
     }
 
     async fn plan_actions_or_fallback(
@@ -422,6 +513,10 @@ impl Pipeline {
         tokio::fs::create_dir_all(&public_dir).await?;
         let items = self.store.recent_stories(500, 0.0).await?;
         let sources = self.store.source_health(500).await?;
+        let deals = self
+            .store
+            .active_deals(100, self.cfg.deals.revalidate_after_days)
+            .await?;
         let briefs = self.store.list_briefs(50).await?;
         for brief in self.store.recent_briefs(briefs.len()).await? {
             self.write_brief_public(&brief)?;
@@ -442,9 +537,11 @@ impl Pipeline {
             sources: sources.clone(),
             briefs,
             action_plan,
+            deals: deals.clone(),
             run: run.clone(),
         };
         write_json(&public_dir.join("latest.json"), &payload).await?;
+        write_json(&public_dir.join("deals.json"), &deals).await?;
         write_json(&public_dir.join("sources.json"), &sources).await?;
         let runs_dir = public_dir.join("runs");
         tokio::fs::create_dir_all(&runs_dir).await?;

@@ -1,5 +1,6 @@
 mod browser;
 mod config;
+mod deals;
 mod dedup;
 mod llm;
 mod models;
@@ -13,9 +14,11 @@ use anyhow::Result;
 use chrono::Utc;
 use clap::{Parser, Subcommand};
 use config::{AppConfig, command_exists};
+use deals::DealEngine;
 use pipeline::Pipeline;
 use serde_json::json;
 use std::path::PathBuf;
+use store::Store;
 use tracing_subscriber::EnvFilter;
 
 #[derive(Parser)]
@@ -61,6 +64,11 @@ enum Commands {
         #[arg(default_value = "list")]
         action: String,
         target: Option<String>,
+    },
+    /// Refresh or list the official deals catalog.
+    Deals {
+        #[arg(default_value = "refresh")]
+        action: String,
     },
     /// Rebuild static public JSON from the current SQLite state.
     Export,
@@ -117,6 +125,23 @@ async fn run_cli() -> Result<()> {
         Commands::Sources { action, target } => {
             sources_cmd(&cfg, &action, target.as_deref()).await?
         }
+        Commands::Deals { action } => {
+            let store = Store::open(cfg.db_path()).await?;
+            match action.as_str() {
+                "refresh" => {
+                    let engine = DealEngine::new(cfg.deals.request_timeout_seconds)?;
+                    let summary = engine.refresh(&cfg, &store).await?;
+                    println!("{}", serde_json::to_string_pretty(&summary)?);
+                }
+                "list" => {
+                    let deals = store
+                        .active_deals(cfg.deals.max_deals.max(20), cfg.deals.revalidate_after_days)
+                        .await?;
+                    println!("{}", serde_json::to_string_pretty(&deals)?);
+                }
+                other => anyhow::bail!("unknown deals action {other}; use refresh or list"),
+            }
+        }
         Commands::Export => {
             let pipeline = Pipeline::new(cfg, true).await?;
             let run = pipeline
@@ -172,6 +197,13 @@ fn doctor(cfg: &AppConfig) -> Result<()> {
                 "ego_browser": command_exists("ego-browser"),
                 "node": command_exists("node"),
                 "yt_dlp": command_exists("yt-dlp"),
+            },
+            "deals": {
+                "enabled": cfg.deals.enabled,
+                "catalog_file": cfg.deals.catalog_file,
+                "refresh_hours": cfg.deals.refresh_hours,
+                "max_deals": cfg.deals.max_deals,
+                "max_alerts_per_refresh": cfg.deals.max_alerts_per_refresh,
             },
             "paths": {
                 "db": cfg.db_path(),

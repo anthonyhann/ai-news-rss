@@ -1742,6 +1742,7 @@ mod tests {
                     risk_en: "Public, lawful offers only. Never use shared accounts, region switching or paywall bypasses.".into(),
                     source_name: "OpenAI".into(),
                     source_url: "https://example.com/openai".into(),
+                    ..Default::default()
                 }],
                 note_zh: "只收录公开合法、能回到来源的优惠。".into(),
                 note_en: "Only publicly offered, lawful, source-backed offers are included.".into(),

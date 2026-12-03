@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.4.1-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.5.0-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -15,6 +15,17 @@ Po Radar 是一个自托管的 AI 情报台，由原创陪伴角色 **Po** 担�
 > 第一次部署建议直接阅读 [配置 SOP](#配置-sop)，按顺序完成密钥、信源、验收和排障。
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
+
+## 0.5.0 更新
+
+- **独立羊毛采集管线**：新增 25 个官方优惠目录，覆盖免费额度、学生计划、试用和开源许可；不再依赖当日 AI 新闻 Top 12。
+- **独立 `deals` 表**：记录 provider、offer_type、状态、官方链接、截止时间、首次/最近出现、复检时间、优先级和校验错误，支持跨天去重与失效归档。
+- **自动复检**：每天最多刷新两次（默认 12 小时间隔），检测 HTTP 404/410、页面失效文案、关键词缺失和配置截止时间；检查失败时隐藏内容，最近 72 小时内可保留上次有效状态。
+- **新羊毛告警**：首次建库不刷屏；后续新增的 active 羊毛最多即时推送 3 条，其余进入早晚报。
+- **羊毛雷达页面**：新增 `/deals` 视图，按免费额度、学生计划、试用、开源许可筛选，显示复检时间和合规边界；服务器新增 `GET /api/v1/deals`。
+- **CLI**：新增 `ainews deals refresh` 与 `ainews deals list`，可单独验收目录、状态和过期逻辑。
+
+对应 Git tag：`v0.5.0`。
 
 ## 0.4.1 修复
 
@@ -78,13 +89,13 @@ AI 信息散落在实验室博客、X、YouTube、Reddit、Hacker News、GitHub�
 | 去重 | 规范化 URL、SHA-256 内容哈希、SimHash 分桶、标题 Jaccard、模型事件合并 |
 | 评分 | 0–100 编辑评分，含非 AI、传言、无原文链接、过期内容的硬上限 |
 | 简报 | 面向普通 AI 用户的中英双语解读 + 每日创作板：发生了什么、跟你有什么关系、今天可以怎么用；每个选题附钩子、独特角度、适合形式、可引用素材和反方提醒 |
-| 情报/羊毛 | 每日最多 2 条情报和 4 条公开合法优惠；标注核验状态、资格、截止时间和合规边界，灰产路径与无来源优惠直接丢弃 |
+| 情报/羊毛 | 每日最多 2 条情报和 4 条公开合法优惠；独立官方目录、自动复检、过期隐藏、跨天去重与新羊毛告警；标注资格、截止时间、复检时间和合规边界 |
 | 品味 | 按“什么值得下注、什么只能当证据、什么应该放弃”做每日判断，区分事实与判断，并沉淀可迁移经验 |
 | 容错 | 模型超时/重试可配置，Digest 失败时自动降级生成；创作板按新闻类型生成差异化角度 |
 | 行动 | 思维树生成 3–5 个候选行动，按影响、可行性、见效速度、置信度选择；候选评分在简报中公开可见 |
 | 告警 | ≥90 分、置信度 ≥0.80、24 小时故事去重，支持实质性更新 |
 | 推送 | 企业微信、飞书、钉钉、Telegram、邮件、网页发布 |
-| Web | 今日雷达、每日简报、信源健康、高分告警、归档、方法页；中英切换后简报与归档按当前语言去重、搜索、过滤、收藏、深浅色 |
+| Web | 今日雷达、每日简报、羊毛雷达、信源健康、高分告警、归档、方法页；羊毛支持类型筛选与复检时间，简报/归档按语言去重、搜索、收藏、深浅色 |
 | 部署 | GitHub Actions + Pages、本地 CLI、Docker/Compose、axum API |
 | 浏览器 | Actions/服务器用 Playwright worker；本机已登录浏览器用 ego-lite |
 
@@ -100,6 +111,8 @@ AI 信息散落在实验室博客、X、YouTube、Reddit、Hacker News、GitHub�
 
 “羊毛”只接受公开、合法、来源可追溯的免费额度、试用、折扣、学生/教育优惠、公测资格或开源许可。每条都必须写清资格、截止时间、核验状态和合规边界；共享账号、共享 VIP、改区、绕过付费墙、破解、代充、批量注册、利用试用漏洞等路径不会进入简报。没有合格线索时显示空状态，不用可疑优惠凑数。
 
+羊毛不是从新闻 Top 12 临时抽取，而是由 `config/deals/official.yaml` 的官方目录独立驱动。刷新任务会请求官方页面，检测 404/410、失效文案、关键词和配置截止时间，再写入 SQLite `deals` 表；只有 `active`、未过期且最近复检通过的条目才会进入简报、网页和推送。
+
 ## 信源覆盖
 
 种子目录包含 **117 个逻辑信源**：
@@ -110,6 +123,7 @@ AI 信息散落在实验室博客、X、YouTube、Reddit、Hacker News、GitHub�
 - 11 个 Reddit 子版。
 - 2 个公开 Telegram 频道。
 - 3 个 GitHub Release feed。
+- 25 个官方羊毛目录：云免费额度、学生计划、AI API 免费层、向量数据库免费层和开源许可。
 - Hacker News、OSS Insight、arXiv，以及 1 个 X List 连接器。
 
 X 连接器抓取的是一个 List，而不是一个账号一个请求。把目标 AI Builder 的 handles 放在 `config/sources/x.yaml`，将 `X_LIST_URL` 指向你创建的 X List 即可。一个 List 可以放入 300+ 个账号，但仍然只消耗一次浏览器采集。
@@ -119,7 +133,7 @@ X 连接器抓取的是一个 List，而不是一个账号一个请求。把目�
 ## 架构
 
 ```text
-Sources
+News Sources
   RSS / HN / Reddit / GitHub / OSS Insight / Telegram / YouTube / WeChat / X
         │
         ▼
@@ -142,6 +156,16 @@ Editor model → 人话解读 + 每日创作板 + 品味判断 + 情报/羊毛 +
         │
         ▼
 SQLite → 静态 JSON / Pages / axum API / 企业微信 / 飞书 / 钉钉 / Telegram / 邮件
+
+Official Deals Catalog (25 sources)
+        │
+        ▼
+HTTP 复检 → 404/410、失效文案、关键词、截止时间
+        │
+        ▼
+SQLite deals（active / expired / needs_verification）
+        │
+        └── active deals → 简报 / 羊毛告警 / Deals 页面 / GET /api/v1/deals
 ```
 
 主要目录：
@@ -151,6 +175,7 @@ SQLite → 静态 JSON / Pages / axum API / 企业微信 / 飞书 / 钉钉 / Tel
 - `src/browser.rs`：Playwright / ego-lite X provider。
 - `src/llm/`：OpenAI-compatible provider、mock provider、提示词契约。
 - `src/pipeline/`：采集、评分、简报、告警、导出。
+- `src/deals/`：官方羊毛目录加载、HTTP 复检、状态判定和新羊毛告警。
 - `src/store/`：SQLite schema、查询、信源健康、合并状态。
 - `web/`：React/Vite 仪表盘。
 - `browser-worker/playwright-x.mjs`：无头 X List worker。
@@ -187,6 +212,8 @@ cargo run -- sources count
 cargo run -- sources check
 cargo run -- sources reset x-ai-builders
 cargo run -- collect --only openai-blog
+cargo run -- deals refresh
+cargo run -- deals list
 cargo run -- brief --slot evening
 cargo run -- export
 ```
@@ -203,8 +230,9 @@ cargo run -- export
 | `.env` | 本地真实密钥，CLI 启动时自动加载 | 不提交，已被 Git 忽略 |
 | `config/app.toml` | 时区、模型预算、评分阈值、推送开关、浏览器参数 | 提交 |
 | `config/sources/*.yaml` | 信源目录；按 RSS、社区、YouTube、微信、X 分类 | 提交 |
+| `config/deals/official.yaml` | 官方羊毛目录；免费额度、学生计划、试用、开源许可 | 提交 |
 | `config/prompts/*.md` | 评分、去重、主编、双语、行动建议提示词 | 提交 |
-| `.github/workflows/*.yml` | 采集、简报、Pages 和 CI 调度 | 提交 |
+| `.github/workflows/*.yml` | 采集、羊毛刷新、简报、Pages 和 CI 调度 | 提交 |
 
 `.env`、`.env.*`、`cookies.json`、`storage-state*.json`、`*.pem`、`*.key` 已被 `.gitignore` 排除。GitHub Secrets 以加密形式保存在 GitHub，不会进入仓库或 Pages 静态文件。
 
@@ -362,6 +390,14 @@ cargo run -- sources reset example-ai-blog
 
 提示词在 `config/prompts/`。修改 `score.md`、`dedup.md`、`brief.md`、`opportunities.md` 或 `action.md` 会影响下一次模型调用；建议先在 fixture 或单源采集中验证，再跑全量。`opportunities.md` 明确禁止共享账号、改区、绕过付费墙、代充、批量注册等灰产路径，并要求没有可靠线索时返回空数组。
 
+羊毛配置在 `config/app.toml` 的 `[deals]`：
+
+- `catalog_file`：官方目录路径，默认 `config/deals/official.yaml`。
+- `refresh_hours`：最短复检间隔，默认 12 小时。
+- `max_deals`：每份简报最多展示条数，默认 4。
+- `max_alerts_per_refresh`：单次刷新最多即时告警条数，默认 3；首次建库不会批量推送。
+- `revalidate_after_days`：超过该天数的复检结果不再展示，默认 7 天。
+
 ### 7. 启动与验收
 
 按以下顺序验证，避免一上来就消耗完整模型预算：
@@ -455,6 +491,7 @@ X 的自动化规则和风控会变化。生产环境建议使用专用小号或
 - `.github/workflows/ci.yml`：fmt、clippy、test、前端构建、worker 语法检查。
 - `.github/workflows/deploy.yml`：代码推送到 `main` 后从 `state` 分支恢复 SQLite，重新物化全部简报 JSON 并部署 Pages。
 - `.github/workflows/collect.yml`：每 2 小时采集 + 评分，然后构建并部署静态站。
+- `.github/workflows/deals.yml`：北京时间 08:05 / 20:05 独立刷新官方羊毛目录、复检状态并发送新羊毛告警，再保存 `state` 分支。
 - `.github/workflows/digest.yml`：北京时间 08:20 / 20:20 生成中英双语简报、行动建议和每日创作板；模型超时会降级并继续部署。
 
 手动做单源 Smoke Test（例如只验证 X）：
@@ -510,7 +547,7 @@ config/prompts/      评分、简报、去重、情报/羊毛、行动提示词
 migrations/          SQLite schema
 tests/fixtures/      确定性 fixture 数据
 scripts/             Actions state restore/save
-.github/workflows/   CI、采集、简报
+.github/workflows/   CI、采集、羊毛刷新、简报
 Dockerfile           Playwright server image
 ```
 
@@ -525,7 +562,7 @@ pnpm --dir browser-worker exec node --check playwright-x.mjs
 docker build --check .
 ```
 
-Fixture 链路是确定性的：8 条原始信息去重后得到 7 个 story，最高分 93，生成 4 份中英双语简报；`opportunity_pack` 会随简报 JSON 输出，测试同时验证合法优惠保留与灰产路径剔除。
+Fixture 链路是确定性的：8 条原始信息去重后得到 7 个 story，最高分 93，生成 4 份中英双语简报；`opportunity_pack` 会随简报 JSON 输出。羊毛测试覆盖 URL 安全性、截止日期解析、重复写入、过期隐藏和目录移除后的归档。
 
 ## 贡献
 

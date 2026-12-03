@@ -31,6 +31,7 @@ pub async fn serve(cfg: AppConfig) -> Result<()> {
     let api = Router::new()
         .route("/api/v1/health", get(health))
         .route("/api/v1/feed", get(feed))
+        .route("/api/v1/deals", get(deals))
         .route("/api/v1/sources", get(sources))
         .route("/api/v1/briefs", get(briefs))
         .route("/api/v1/briefs/{date}", get(briefs_for_date))
@@ -63,6 +64,15 @@ async fn health(State(state): State<Arc<AppState>>) -> Json<Value> {
 
 async fn feed(State(state): State<Arc<AppState>>) -> Response {
     read_json(&state.public_dir.join("latest.json")).await
+}
+
+async fn deals(State(state): State<Arc<AppState>>) -> Response {
+    let path = state.public_dir.join("deals.json");
+    if path.exists() {
+        read_json(&path).await
+    } else {
+        Json(json!([])).into_response()
+    }
 }
 
 async fn sources(State(state): State<Arc<AppState>>) -> Response {

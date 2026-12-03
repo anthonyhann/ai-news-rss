@@ -7,11 +7,15 @@ use std::path::Path;
 use std::str::FromStr;
 
 use crate::models::{
-    ActionPlan, Alert, Brief, BriefSummary, DeliveryReceipt, RawItem, RunStats, Score,
+    ActionPlan, Alert, Brief, BriefSummary, DealItem, DeliveryReceipt, RawItem, RunStats, Score,
     SourceHealth, SourceSpec, Story,
 };
 
-const SCHEMA: &str = include_str!("../../migrations/0001_init.sql");
+const SCHEMA: &str = concat!(
+    include_str!("../../migrations/0001_init.sql"),
+    "\n",
+    include_str!("../../migrations/0002_deals.sql")
+);
 
 #[derive(Clone)]
 pub struct Store {
@@ -473,6 +477,136 @@ impl Store {
         .execute(&self.pool)
         .await?;
         Ok(())
+    }
+
+    pub async fn deal_count(&self) -> Result<usize> {
+        let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM deals")
+            .fetch_one(&self.pool)
+            .await?;
+        Ok(count as usize)
+    }
+
+    pub async fn last_deal_refresh(&self) -> Result<Option<DateTime<Utc>>> {
+        let value: Option<String> =
+            sqlx::query_scalar("SELECT refreshed_at FROM deal_refresh WHERE id=1")
+                .fetch_optional(&self.pool)
+                .await?;
+        Ok(value.and_then(|value| {
+            DateTime::parse_from_rfc3339(&value)
+                .ok()
+                .map(|value| value.with_timezone(&Utc))
+        }))
+    }
+
+    pub async fn mark_deal_refresh(&self, at: DateTime<Utc>) -> Result<()> {
+        sqlx::query(
+            r#"INSERT INTO deal_refresh(id,refreshed_at) VALUES(1,?1)
+               ON CONFLICT(id) DO UPDATE SET refreshed_at=excluded.refreshed_at"#,
+        )
+        .bind(at.to_rfc3339())
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn get_deal(&self, id: &str) -> Result<Option<DealItem>> {
+        let json: Option<String> = sqlx::query_scalar("SELECT payload_json FROM deals WHERE id=?1")
+            .bind(id)
+            .fetch_optional(&self.pool)
+            .await?;
+        Ok(json.and_then(|value| serde_json::from_str(&value).ok()))
+    }
+
+    pub async fn upsert_deal(
+        &self,
+        deal: &DealItem,
+        verification_error: Option<&str>,
+    ) -> Result<bool> {
+        let existing: Option<String> = sqlx::query_scalar("SELECT id FROM deals WHERE id=?1")
+            .bind(&deal.id)
+            .fetch_optional(&self.pool)
+            .await?;
+        let is_new = existing.is_none();
+        let now = Utc::now().to_rfc3339();
+        sqlx::query(
+            r#"INSERT INTO deals(
+                 id, provider, offer_type, status, official_url, expires_at, verified_at,
+                 first_seen_at, last_seen_at, priority, payload_json, verification_error
+               ) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)
+               ON CONFLICT(id) DO UPDATE SET
+                 provider=excluded.provider,
+                 offer_type=excluded.offer_type,
+                 status=excluded.status,
+                 official_url=excluded.official_url,
+                 expires_at=excluded.expires_at,
+                 verified_at=excluded.verified_at,
+                 last_seen_at=excluded.last_seen_at,
+                 priority=excluded.priority,
+                 payload_json=excluded.payload_json,
+                 verification_error=excluded.verification_error"#,
+        )
+        .bind(&deal.id)
+        .bind(&deal.provider)
+        .bind(&deal.offer_type)
+        .bind(&deal.status)
+        .bind(&deal.source_url)
+        .bind(deal.expires_at.map(|value| value.to_rfc3339()))
+        .bind(deal.verified_at.map(|value| value.to_rfc3339()))
+        .bind(&now)
+        .bind(&now)
+        .bind(deal.priority)
+        .bind(serde_json::to_string(deal)?)
+        .bind(verification_error)
+        .execute(&self.pool)
+        .await?;
+        Ok(is_new)
+    }
+
+    pub async fn active_deals(&self, limit: usize, max_age_days: i64) -> Result<Vec<DealItem>> {
+        let now = Utc::now();
+        let cutoff = (now - Duration::days(max_age_days.max(1))).to_rfc3339();
+        let rows = sqlx::query(
+            r#"SELECT payload_json FROM deals
+               WHERE status='active'
+                 AND (expires_at IS NULL OR expires_at > ?1)
+                 AND verified_at IS NOT NULL
+                 AND verified_at >= ?2
+               ORDER BY priority DESC, last_seen_at DESC
+               LIMIT ?3"#,
+        )
+        .bind(now.to_rfc3339())
+        .bind(cutoff)
+        .bind(limit as i64)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .filter_map(|row| {
+                serde_json::from_str::<DealItem>(&row.get::<String, _>("payload_json")).ok()
+            })
+            .collect())
+    }
+
+    pub async fn retire_deals_not_in(&self, keep_ids: &HashSet<String>) -> Result<usize> {
+        let rows = sqlx::query("SELECT id, payload_json FROM deals WHERE status='active'")
+            .fetch_all(&self.pool)
+            .await?;
+        let mut retired = 0usize;
+        for row in rows {
+            let id: String = row.get("id");
+            if keep_ids.contains(&id) {
+                continue;
+            }
+            let mut deal: DealItem = serde_json::from_str(&row.get::<String, _>("payload_json"))?;
+            deal.status = "retired".into();
+            sqlx::query("UPDATE deals SET status='retired', payload_json=?1 WHERE id=?2")
+                .bind(serde_json::to_string(&deal)?)
+                .bind(&id)
+                .execute(&self.pool)
+                .await?;
+            retired += 1;
+        }
+        Ok(retired)
     }
 
     pub async fn save_run(&self, run: &RunStats) -> Result<()> {

@@ -77,3 +77,12 @@ items_days = 30
 briefs_days = 365
 deliveries_days = 90
 runs_days = 30
+
+[deals]
+enabled = true
+catalog_file = "config/deals/official.yaml"
+refresh_hours = 12
+max_deals = 4
+max_alerts_per_refresh = 3
+revalidate_after_days = 7
+request_timeout_seconds = 20

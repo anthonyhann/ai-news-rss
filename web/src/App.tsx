@@ -5,6 +5,7 @@ import type {
   Brief,
   BriefSummary,
   CreatorPack,
+  DealItem,
   FeedPayload,
   Lang,
   OpportunityPack,
@@ -12,11 +13,12 @@ import type {
   TasteMemo,
 } from "./types";
 
-type View = "today" | "briefs" | "sources" | "alerts" | "archive" | "about";
+type View = "today" | "briefs" | "deals" | "sources" | "alerts" | "archive" | "about";
 
 const nav: Array<{ id: View; zh: string; en: string; glyph: string }> = [
   { id: "today", zh: "今日雷达", en: "Today", glyph: "◉" },
   { id: "briefs", zh: "每日简报", en: "Briefs", glyph: "▤" },
+  { id: "deals", zh: "羊毛雷达", en: "Deals", glyph: "✧" },
   { id: "sources", zh: "信源空间", en: "Sources", glyph: "⌁" },
   { id: "alerts", zh: "高分提醒", en: "Alerts", glyph: "✦" },
   { id: "archive", zh: "时光归档", en: "Archive", glyph: "◫" },
@@ -175,6 +177,7 @@ function App() {
               <span className="space-glyph">{item.glyph}</span>
               <span>{lang === "zh" ? item.zh : item.en}</span>
               {item.id === "alerts" && alerts.length > 0 && <em>{alerts.length}</em>}
+              {item.id === "deals" && (feed?.deals?.length ?? 0) > 0 && <em>{feed?.deals?.length}</em>}
             </button>
           ))}
         </nav>
@@ -254,6 +257,7 @@ function App() {
                 t={t}
               />
             )}
+            {view === "deals" && <Deals deals={feed.deals ?? []} lang={lang} t={t} />}
             {view === "sources" && <Sources sources={sources} lang={lang} t={t} />}
             {view === "alerts" && (
               <Alerts items={alerts} lang={lang} bookmarks={bookmarks} toggleBookmark={toggleBookmark} t={t} />
@@ -826,6 +830,136 @@ function Briefs(props: {
   );
 }
 
+function Deals({ deals, lang, t }: { deals: DealItem[]; lang: Lang; t: (zh: string, en: string) => string }) {
+  const [filter, setFilter] = useState("all");
+  const categories = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const deal of deals) {
+      const type = deal.offer_type || "other";
+      counts.set(type, (counts.get(type) ?? 0) + 1);
+    }
+    const expiring = deals.filter(isExpiringSoon).length;
+    return [
+      { key: "all", count: deals.length },
+      ...[...counts.entries()].map(([key, count]) => ({ key, count })),
+      ...(expiring > 0 ? [{ key: "expiring", count: expiring }] : []),
+    ];
+  }, [deals]);
+  const filtered = filter === "all"
+    ? deals
+    : filter === "expiring"
+      ? deals.filter(isExpiringSoon)
+      : deals.filter((deal) => (deal.offer_type || "other") === filter);
+  return (
+    <div className="page-stack">
+      <SectionHead
+        kicker={t("合法羊毛雷达", "LAWFUL DEAL RADAR")}
+        title={t("只留公开、合法、可复检的优惠", "Only public, lawful and rechecked offers")}
+      />
+      <section className="deal-radar-hero">
+        <div>
+          <span className="eyebrow">{t("官方目录复检", "OFFICIAL CATALOG RECHECK")}</span>
+          <h2>{deals.length}</h2>
+          <p>{t("条活跃羊毛，按官方页面状态与截止时间筛选。", "active offers filtered by official page status and expiry.")}</p>
+        </div>
+        <div className="deal-radar-note">
+          <span>✦</span>
+          <p>{t("共享账号、改区、绕过付费墙、代充和批量注册不会进入这里。", "Shared accounts, region switching, paywall bypasses, top-ups and bulk registration never enter this list.")}</p>
+        </div>
+      </section>
+      <div className="deal-filter-row" aria-label={t("羊毛类型筛选", "Deal type filters")}>
+        {categories.map((category) => (
+          <button
+            key={category.key}
+            className={`deal-filter ${filter === category.key ? "active" : ""}`}
+            onClick={() => setFilter(category.key)}
+          >
+            {offerTypeLabel(category.key, t)}
+            <b>{category.count}</b>
+          </button>
+        ))}
+      </div>
+      {filtered.length === 0 ? (
+        <div className="empty-note">
+          {t("当前没有通过官方复检的合规羊毛。没有可靠线索时不硬凑。", "No lawful deal has cleared the official recheck. We do not pad the list.")}
+        </div>
+      ) : (
+        <div className="deal-listing-grid">
+          {filtered.map((deal) => {
+            const title = localizedText(deal.title_zh, deal.title_en, lang);
+            const offer = localizedText(deal.offer_zh, deal.offer_en, lang);
+            const eligibility = localizedText(deal.eligibility_zh, deal.eligibility_en, lang);
+            const expiry = localizedText(deal.expiry_zh, deal.expiry_en, lang);
+            const verification = localizedText(deal.verification_zh, deal.verification_en, lang);
+            const risk = localizedText(deal.risk_zh, deal.risk_en, lang);
+            return (
+              <article className="deal-listing" key={deal.id ?? deal.source_url}>
+                <div className="deal-listing-top">
+                  <span className="deal-provider">{deal.provider || deal.source_name || "Po Radar"}</span>
+                  <span className="deal-kind">{offerTypeLabel(deal.offer_type, t)}</span>
+                  <span className="deal-verified">
+                    {deal.verified_at
+                      ? `${t("复检", "Verified")} ${timeAgo(deal.verified_at, lang)}`
+                      : t("待复检", "Needs recheck")}
+                  </span>
+                </div>
+                <h3>{title}</h3>
+                <p className="deal-listing-offer">{offer}</p>
+                <div className="deal-listing-meta">
+                  <div>
+                    <span>{t("谁可以领", "ELIGIBILITY")}</span>
+                    <p>{eligibility}</p>
+                  </div>
+                  <div>
+                    <span>{t("截止时间", "EXPIRY")}</span>
+                    <p>{expiry}</p>
+                  </div>
+                </div>
+                <p className="deal-listing-verification">{verification}</p>
+                <p className="deal-risk"><b>{t("合规边界", "COMPLIANCE")} · </b>{risk}</p>
+                {deal.source_url && (
+                  <a className="primary-button deal-listing-link" href={deal.source_url} target="_blank" rel="noreferrer">
+                    {deal.source_name || t("官方页面", "Official page")} <span>↗</span>
+                  </a>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function offerTypeLabel(value: string | undefined, t: (zh: string, en: string) => string) {
+  switch (value) {
+    case "free_tier":
+      return t("免费额度", "Free tier");
+    case "credits":
+      return t("Credits", "Credits");
+    case "trial":
+      return t("试用", "Trial");
+    case "student":
+      return t("学生计划", "Student");
+    case "open_source":
+      return t("开源许可", "Open source");
+    case "expiring":
+      return t("即将截止", "Expiring soon");
+    case "all":
+      return t("全部", "All");
+    default:
+      return t("其他", "Other");
+  }
+}
+
+function isExpiringSoon(deal: DealItem) {
+  if (!deal.expires_at) return false;
+  const expiry = new Date(deal.expires_at).getTime();
+  if (Number.isNaN(expiry)) return false;
+  const remaining = expiry - Date.now();
+  return remaining > 0 && remaining <= 14 * 24 * 60 * 60 * 1000;
+}
+
 function CreatorBoard({ pack, lang, t }: { pack: CreatorPack; lang: Lang; t: (zh: string, en: string) => string }) {
   return (
     <section className="creator-board">
@@ -1014,7 +1148,9 @@ function OpportunityBoard({ pack, lang, t }: { pack: OpportunityPack; lang: Lang
               <div className="deal-topline">
                 <span className="deal-gift">✦</span>
                 <div>
-                  <span className="deal-kicker">{t("公开合法优惠", "LAWFUL OFFER")}</span>
+                  <span className="deal-kicker">
+                    {offerTypeLabel(deal.offer_type, t)} · {deal.provider || t("官方目录", "Official catalog")}
+                  </span>
                   <h4>{localizedText(deal.title_zh, deal.title_en, lang)}</h4>
                 </div>
               </div>

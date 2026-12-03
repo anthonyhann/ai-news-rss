@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.4.1-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.5.0-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -23,6 +23,17 @@ traceable path back to the original source.
 > which covers secrets, sources, verification, and troubleshooting in order.
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
+
+## What's New in 0.5.0
+
+- **Independent deal pipeline**: 25 official sources cover free tiers, student plans, trials and open-source licences. Deals no longer depend on the day's top 12 AI stories.
+- **Dedicated `deals` table**: stores provider, offer type, status, official URL, expiry, first/last seen, verification time, priority and validation errors, enabling cross-day deduplication and lifecycle tracking.
+- **Automatic rechecks**: refreshes at most twice a day (12-hour default) and detects HTTP 404/410, expired-page language, missing keywords and configured expiry dates. Failed checks hide the offer; a previously valid state may be retained for up to 72 hours.
+- **New-deal alerts**: the initial catalog build never floods channels; later new active offers trigger at most three instant alerts per refresh, with the rest appearing in the daily brief.
+- **Deals radar UI**: a `/deals` view with free-tier, student, trial and open-source filters, verification timestamps and compliance boundaries. The server also exposes `GET /api/v1/deals`.
+- **CLI**: `ainews deals refresh` and `ainews deals list`.
+
+Git tag: `v0.5.0`.
 
 ## What's Fixed in 0.4.1
 
@@ -104,13 +115,13 @@ GitHub, Telegram, WeChat RSS bridges, and newsletters. Most aggregators stop at
 | Deduplication | canonical URLs, SHA-256 content hashes, SimHash buckets, title Jaccard, model event merge |
 | Scoring | 0–100 editorial rubric with hard caps for non-AI, rumors, missing links, and stale content |
 | Briefs | Plain-language Chinese and English editions plus a creator board: each idea includes a hook, distinct angle, format, evidence and counterpoint |
-| Intel & deals | Up to two intel items and four publicly offered, lawful deals per brief, with verification, eligibility, expiry and compliance notes; gray-market paths and sourceless offers are dropped |
+| Intel & deals | Up to two intel items and four lawful deals per brief, backed by an independent official catalogue with automatic rechecks, expiry hiding, cross-day deduplication and new-deal alerts |
 | Taste | Daily judgment on what to bet on, what is evidence-only and what to decline; separates facts from judgments and records transferable lessons |
 | Resilience | Configurable model timeout/retries, deterministic digest fallback, and story-specific creator angles when the model is unavailable |
 | Action plan | Tree-of-Thoughts generates 3–5 candidates ranked by impact, feasibility, speed and confidence; score summaries are visible in the brief |
 | Alerts | score ≥ 90, confidence ≥ 0.80, 24-hour story deduplication, optional material follow-ups |
 | Delivery | WeCom, Feishu, DingTalk, Telegram, email, web publication |
-| Web | Today, Briefs, Sources, Alerts, Archive, About; language-aware brief/archive lists, search, filters, bookmarks, dark/light mode |
+| Web | Today, Briefs, Deals, Sources, Alerts, Archive, About; deals filter by type with verification timestamps; language-aware brief/archive lists, search, bookmarks, dark/light mode |
 | Deployment | GitHub Actions + Pages, local CLI, Docker/Compose, axum API |
 | Browser | Playwright worker for Actions/servers; ego-lite for a local logged-in browser |
 
@@ -137,6 +148,12 @@ switching, paywall bypasses, cracked software, account top-ups, bulk
 registration and trial abuse never enter the brief. If no qualified offer
 exists, the UI shows an honest empty state.
 
+Deals are no longer extracted only from the top 12 news stories. They are
+driven by `config/deals/official.yaml`, fetched and rechecked against the
+official page, then stored in the SQLite `deals` table. Only `active`,
+unexpired offers whose latest verification passed can enter the brief, the web
+app or a push.
+
 ## Source Coverage
 
 The seed catalog contains **117 logical sources**:
@@ -147,6 +164,7 @@ The seed catalog contains **117 logical sources**:
 - 11 Reddit subreddits.
 - 2 public Telegram channels.
 - 3 GitHub release feeds.
+- 25 official deal sources: cloud free tiers, student programmes, AI API free tiers, vector-database free tiers and open-source licences.
 - Hacker News, OSS Insight, arXiv, and one X List connector.
 
 The X connector is one List, not one request per account. Put the builder
@@ -161,7 +179,7 @@ does not mean firing 370 independent network requests every two hours.
 ## Architecture
 
 ```text
-Sources
+News Sources
   RSS / HN / Reddit / GitHub / OSS Insight / Telegram / YouTube / WeChat / X
         │
         ▼
@@ -184,6 +202,16 @@ Editor model → plain-language brief + creator board + taste memo + intel/deals
         │
         ▼
 SQLite → static JSON / Pages / axum API / WeCom / Feishu / DingTalk / Telegram / email
+
+Official Deals Catalog (25 sources)
+        │
+        ▼
+HTTP recheck → 404/410, expired language, keywords, configured expiry
+        │
+        ▼
+SQLite deals (active / expired / needs_verification)
+        │
+        └── active deals → brief / deal alerts / Deals page / GET /api/v1/deals
 ```
 
 Key components:
@@ -193,6 +221,7 @@ Key components:
 - `src/browser.rs` runs the Playwright or ego-lite X provider.
 - `src/llm/` implements the OpenAI-compatible provider and mock provider.
 - `src/pipeline/` coordinates collection, scoring, briefs, alerts, and export.
+- `src/deals/` loads the official catalogue, rechecks pages, classifies offers and triggers new-deal alerts.
 - `src/store/` owns SQLite schema, queries, source health, and merge state.
 - `web/` is the React/Vite dashboard.
 - `browser-worker/playwright-x.mjs` is the headless X List worker.
@@ -229,6 +258,8 @@ cargo run -- sources count
 cargo run -- sources check
 cargo run -- sources reset x-ai-builders
 cargo run -- collect --only openai-blog
+cargo run -- deals refresh
+cargo run -- deals list
 cargo run -- brief --slot evening
 cargo run -- export
 ```
@@ -247,8 +278,9 @@ the steps in order.
 | `.env` | Local secret values; loaded automatically by the CLI | No; ignored by Git |
 | `config/app.toml` | Timezone, model budget, scoring thresholds, delivery switches, browser settings | Yes |
 | `config/sources/*.yaml` | Source catalog grouped by RSS, community, YouTube, WeChat and X | Yes |
+| `config/deals/official.yaml` | Official deal catalog: free tiers, student plans, trials and open-source licences | Yes |
 | `config/prompts/*.md` | Scoring, dedup, editor, bilingual and action prompts | Yes |
-| `.github/workflows/*.yml` | Collection, digest, Pages and CI schedules | Yes |
+| `.github/workflows/*.yml` | Collection, deal refresh, digest, Pages and CI schedules | Yes |
 
 `.env`, `.env.*`, `cookies.json`, `storage-state*.json`, `*.pem`, and `*.key`
 are ignored. GitHub Secrets remain encrypted in GitHub and never enter the
@@ -447,6 +479,14 @@ explicitly bans shared accounts, region switching, paywall bypasses, account
 top-ups and bulk registration, and requires an empty deals array when no
 reliable offer exists.
 
+Deal settings live in `[deals]` in `config/app.toml`:
+
+- `catalog_file`: official catalogue path, default `config/deals/official.yaml`.
+- `refresh_hours`: minimum recheck interval, default 12 hours.
+- `max_deals`: maximum deals in one brief, default 4.
+- `max_alerts_per_refresh`: maximum instant alerts per refresh, default 3; the initial build never floods channels.
+- `revalidate_after_days`: hide verification results older than this, default 7 days.
+
 ### 7. Verification order
 
 ```bash
@@ -555,6 +595,9 @@ failure; it does not block RSS/HN/Reddit/GitHub collection.
   materializes every brief JSON file, and deploys Pages on pushes to `main`.
 - `.github/workflows/collect.yml` collects and scores every two hours, then
   builds and deploys the static dashboard.
+- `.github/workflows/deals.yml` independently refreshes the official deals
+  catalog at 08:05 and 20:05 Asia/Shanghai, sends new-deal alerts, and saves the
+  `state` branch before the digest runs.
 - `.github/workflows/digest.yml` generates Chinese/English briefs, action plans
   and a creator board at 08:20 and 20:20 Asia/Shanghai. A model timeout falls
   back to a deterministic report and still deploys.
@@ -624,7 +667,7 @@ config/prompts/      scoring, brief, dedup, intel/deals, and action prompts
 migrations/          SQLite schema
 tests/fixtures/      deterministic fixture data
 scripts/             Actions state restore/save
-.github/workflows/   CI, collection, digest
+.github/workflows/   CI, collection, deal refresh, digest
 Dockerfile           Playwright-based server image
 ```
 
@@ -641,8 +684,9 @@ docker build --check .
 
 The fixture pipeline is deterministic: eight raw items produce seven stories
 after deduplication, a 93-point top signal, and four bilingual briefs. Each
-brief JSON includes `opportunity_pack`; tests verify that lawful offers survive
-and gray-market paths are removed.
+brief JSON includes `opportunity_pack`. Deal tests cover URL safety, expiry
+parsing, duplicate upserts, expired-offer hiding and retirement of removed
+catalog entries.
 
 ## Contributing
 

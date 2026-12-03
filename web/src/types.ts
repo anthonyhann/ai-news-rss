@@ -140,6 +140,10 @@ export interface IntelItem {
 }
 
 export interface DealItem {
+  id?: string;
+  provider?: string;
+  offer_type?: string;
+  status?: string;
   title_zh: string;
   title_en: string;
   offer_zh: string;
@@ -154,6 +158,9 @@ export interface DealItem {
   risk_en: string;
   source_name: string;
   source_url: string;
+  verified_at?: string | null;
+  expires_at?: string | null;
+  priority?: number;
 }
 
 export interface OpportunityPack {
@@ -232,5 +239,6 @@ export interface FeedPayload {
   sources: SourceHealth[];
   briefs: BriefSummary[];
   action_plan?: ActionPlan;
+  deals?: DealItem[];
   run: RunStats;
 }

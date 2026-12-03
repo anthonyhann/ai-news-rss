@@ -500,6 +500,14 @@ pub struct IntelItem {
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct DealItem {
     #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub provider: String,
+    #[serde(default)]
+    pub offer_type: String,
+    #[serde(default)]
+    pub status: String,
+    #[serde(default)]
     pub title_zh: String,
     #[serde(default)]
     pub title_en: String,
@@ -527,6 +535,12 @@ pub struct DealItem {
     pub source_name: String,
     #[serde(default)]
     pub source_url: String,
+    #[serde(default)]
+    pub verified_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub expires_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub priority: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -641,6 +655,8 @@ pub struct FeedPayload {
     pub briefs: Vec<BriefSummary>,
     #[serde(default)]
     pub action_plan: Option<ActionPlan>,
+    #[serde(default)]
+    pub deals: Vec<DealItem>,
     #[serde(default)]
     pub run: RunStats,
 }

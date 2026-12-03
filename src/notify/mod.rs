@@ -9,7 +9,7 @@ use reqwest::Client;
 use serde_json::json;
 
 use crate::config::DeliverySection;
-use crate::models::{Alert, Brief, DeliveryReceipt};
+use crate::models::{Alert, Brief, DealItem, DeliveryReceipt};
 
 mod templates;
 
@@ -23,6 +23,21 @@ pub async fn send_alert(cfg: &DeliverySection, alert: &Alert) -> Vec<DeliveryRec
         url = alert.url
     );
     send_all(cfg, &text, "AI 高分情报").await
+}
+
+pub async fn send_deal_alert(cfg: &DeliverySection, deal: &DealItem) -> Vec<DeliveryReceipt> {
+    let text = format!(
+        "## ✦ 新羊毛 · {}\n\n**{}**\n\n{}\n\n**资格：** {}\n\n**截止：** {}\n\n**核验：** {}\n\n**合规边界：** {}\n\n[官方页面]({})",
+        deal.provider,
+        deal.title_zh,
+        deal.offer_zh,
+        deal.eligibility_zh,
+        deal.expiry_zh,
+        deal.verification_zh,
+        deal.risk_zh,
+        deal.source_url
+    );
+    send_all(cfg, &text, "Po Radar · 新羊毛").await
 }
 
 pub async fn send_digest(cfg: &DeliverySection, briefs: &[Brief]) -> Vec<DeliveryReceipt> {

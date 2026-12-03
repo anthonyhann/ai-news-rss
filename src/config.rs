@@ -14,6 +14,7 @@ pub struct AppConfig {
     pub browser: BrowserSection,
     pub server: ServerSection,
     pub retention: RetentionSection,
+    pub deals: DealsSection,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -226,6 +227,32 @@ impl Default for RetentionSection {
             briefs_days: 365,
             deliveries_days: 90,
             runs_days: 30,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct DealsSection {
+    pub enabled: bool,
+    pub catalog_file: String,
+    pub refresh_hours: i64,
+    pub max_deals: usize,
+    pub max_alerts_per_refresh: usize,
+    pub revalidate_after_days: i64,
+    pub request_timeout_seconds: u64,
+}
+
+impl Default for DealsSection {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            catalog_file: "config/deals/official.yaml".into(),
+            refresh_hours: 12,
+            max_deals: 4,
+            max_alerts_per_refresh: 3,
+            revalidate_after_days: 7,
+            request_timeout_seconds: 20,
         }
     }
 }

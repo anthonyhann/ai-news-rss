@@ -1,0 +1,400 @@
+deals:
+  - id: aws-free-tier
+    provider: AWS
+    offer_type: free_tier
+    priority: 95
+    title_zh: AWS 免费套餐
+    title_en: AWS Free Tier
+    offer_zh: 新账户可使用的免费云服务与额度，具体范围以官方页面为准。
+    offer_en: Free cloud services and allowances for eligible new accounts; the official page defines the exact scope.
+    eligibility_zh: 新账户、地区和服务范围以 AWS 官方页面为准。
+    eligibility_en: New-account, region and service eligibility follow the official AWS page.
+    expiry_zh: 长期计划；具体期限以官方页面为准。
+    expiry_en: Ongoing programme; confirm the exact terms on the official page.
+    official_url: https://aws.amazon.com/free/
+    source_name: AWS
+    keywords: [free tier]
+
+  - id: gcp-free-program
+    provider: Google Cloud
+    offer_type: free_tier
+    priority: 92
+    title_zh: Google Cloud 免费计划
+    title_en: Google Cloud Free Program
+    offer_zh: 提供长期免费产品额度和新用户试用额度，具体以官方页面为准。
+    offer_en: Provides always-free product allowances and a new-customer trial allowance; confirm details on the official page.
+    eligibility_zh: 需要 Google Cloud 账户；地区、产品和试用资格以官方页面为准。
+    eligibility_en: A Google Cloud account is required; products, regions and trial eligibility follow the official page.
+    expiry_zh: 免费额度持续存在，试用额度有期限；以官方页面为准。
+    expiry_en: Free allowances are ongoing while trial credit is time-limited; confirm on the official page.
+    official_url: https://cloud.google.com/free
+    source_name: Google Cloud
+    keywords: [free program, always free]
+
+  - id: azure-free-services
+    provider: Microsoft Azure
+    offer_type: free_tier
+    priority: 90
+    title_zh: Azure 免费服务
+    title_en: Azure Free Services
+    offer_zh: 新账户可用的免费服务和额度，具体清单以官方页面为准。
+    offer_en: Free services and allowances for new accounts; the official page lists the current scope.
+    eligibility_zh: 新账户与地区限制以 Azure 官方页面为准。
+    eligibility_en: New-account and regional restrictions follow the official Azure page.
+    expiry_zh: 部分服务长期免费，部分额度有限期；以官方页面为准。
+    expiry_en: Some services are ongoing and some allowances expire; confirm on the official page.
+    official_url: https://azure.microsoft.com/en-us/pricing/free-services/
+    source_name: Microsoft Azure
+    keywords: [free services, free account]
+
+  - id: azure-students
+    provider: Microsoft Azure
+    offer_type: student
+    priority: 88
+    title_zh: Azure 学生账户
+    title_en: Azure for Students
+    offer_zh: 符合条件的学生可申请免费云服务和额度，具体金额与资格以官方页面为准。
+    offer_en: Eligible students can request free cloud services and allowances; the official page defines the amount and eligibility.
+    eligibility_zh: 需通过学校身份验证；地区和服务范围以官方页面为准。
+    eligibility_en: School verification is required; regions and services follow the official page.
+    expiry_zh: 学生资格和年度续期规则以官方页面为准。
+    expiry_en: Student eligibility and annual renewal rules follow the official page.
+    official_url: https://azure.microsoft.com/en-us/free/students/
+    source_name: Microsoft Azure
+    keywords: [students, free]
+
+  - id: github-student-pack
+    provider: GitHub Education
+    offer_type: student
+    priority: 94
+    title_zh: GitHub Student Developer Pack
+    title_en: GitHub Student Developer Pack
+    offer_zh: 学生可申请一组开发者工具、云服务与 AI 相关优惠，具体合作方和额度以官方页面为准。
+    offer_en: Students can request a bundle of developer tools, cloud services and AI-related offers; partners and allowances follow the official page.
+    eligibility_zh: 需通过 GitHub Education 学生身份验证。
+    eligibility_en: GitHub Education student verification is required.
+    expiry_zh: 学生资格与合作方条款各不相同；以官方页面为准。
+    expiry_en: Student eligibility and partner terms vary; confirm on the official page.
+    official_url: https://education.github.com/pack
+    source_name: GitHub Education
+    keywords: [student developer pack, students]
+
+  - id: github-copilot-free
+    provider: GitHub
+    offer_type: free_tier
+    priority: 86
+    title_zh: GitHub Copilot 免费计划
+    title_en: GitHub Copilot Free
+    offer_zh: GitHub 提供 Copilot 免费使用层，模型、次数和功能限制以官方计划页为准。
+    offer_en: GitHub offers a free Copilot tier; model, usage and feature limits follow the official plan page.
+    eligibility_zh: 需要 GitHub 账户；地区与功能资格以官方页面为准。
+    eligibility_en: A GitHub account is required; regional and feature eligibility follow the official page.
+    expiry_zh: 长期计划；额度与规则可能调整，以官方页面为准。
+    expiry_en: Ongoing plan; allowances and rules may change, so confirm on the official page.
+    official_url: https://github.com/features/copilot/plans
+    source_name: GitHub
+    keywords: [free]
+
+  - id: gemini-api-free-tier
+    provider: Google Gemini
+    offer_type: free_tier
+    priority: 90
+    title_zh: Gemini API 免费层
+    title_en: Gemini API Free Tier
+    offer_zh: Gemini API 提供免费使用层，具体模型、速率和地区范围以官方价格页为准。
+    offer_en: The Gemini API offers a free tier; models, rate limits and regional availability follow the official pricing page.
+    eligibility_zh: 需要 Google AI Studio 或 Google Cloud 账户；资格以官方页面为准。
+    eligibility_en: A Google AI Studio or Google Cloud account is required; eligibility follows the official page.
+    expiry_zh: 长期计划；免费模型和额度可能调整。
+    expiry_en: Ongoing programme; free models and allowances may change.
+    official_url: https://ai.google.dev/gemini-api/docs/pricing
+    source_name: Google AI for Developers
+    keywords: [free tier]
+
+  - id: groq-free-tier
+    provider: Groq
+    offer_type: free_tier
+    priority: 84
+    title_zh: GroqCloud 免费层
+    title_en: GroqCloud Free Tier
+    offer_zh: GroqCloud 提供免费 API 使用层，模型和速率限制以官方文档为准。
+    offer_en: GroqCloud offers a free API tier; models and rate limits follow the official documentation.
+    eligibility_zh: 需要 GroqCloud 账户；地区和模型资格以官方页面为准。
+    eligibility_en: A GroqCloud account is required; regional and model eligibility follow the official page.
+    expiry_zh: 长期计划；速率限制可能调整。
+    expiry_en: Ongoing programme; rate limits may change.
+    official_url: https://console.groq.com/docs/rate-limits
+    source_name: Groq
+    keywords: [free tier]
+
+  - id: mistral-free
+    provider: Mistral AI
+    offer_type: free_tier
+    priority: 78
+    title_zh: Mistral 免费入门层
+    title_en: Mistral Free Entry Tier
+    offer_zh: Mistral 官方价格页提供免费入门或试用选项，具体模型与额度以页面为准。
+    offer_en: Mistral's official pricing page lists a free entry or trial option; models and allowances follow the page.
+    eligibility_zh: 需要 Mistral 账户；地区与产品资格以官方页面为准。
+    eligibility_en: A Mistral account is required; regional and product eligibility follow the official page.
+    expiry_zh: 以官方页面标注为准。
+    expiry_en: Follow the terms shown on the official page.
+    official_url: https://mistral.ai/pricing
+    source_name: Mistral AI
+    keywords: [free]
+
+  - id: cohere-trial
+    provider: Cohere
+    offer_type: trial
+    priority: 76
+    title_zh: Cohere 试用额度
+    title_en: Cohere Trial Access
+    offer_zh: Cohere 提供试用访问或免费额度，具体模型和限制以官方价格页为准。
+    offer_en: Cohere offers trial access or free allowance; exact models and limits follow the official pricing page.
+    eligibility_zh: 需要注册 Cohere 账户；资格以官方页面为准。
+    eligibility_en: A Cohere account is required; eligibility follows the official page.
+    expiry_zh: 试用期限与额度以官方页面为准。
+    expiry_en: Trial period and allowance follow the official page.
+    official_url: https://cohere.com/pricing
+    source_name: Cohere
+    keywords: [trial, free]
+
+  - id: cloudflare-workers-ai-free
+    provider: Cloudflare
+    offer_type: free_tier
+    priority: 86
+    title_zh: Workers AI 免费额度
+    title_en: Workers AI Free Allocation
+    offer_zh: Workers AI 提供每日免费推理额度，模型和配额以官方文档为准。
+    offer_en: Workers AI includes a daily free inference allocation; models and quotas follow the official documentation.
+    eligibility_zh: 需要 Cloudflare 账户；地区与模型资格以官方页面为准。
+    eligibility_en: A Cloudflare account is required; regional and model eligibility follow the official page.
+    expiry_zh: 每日额度按官方规则刷新。
+    expiry_en: The daily allocation follows the official reset rules.
+    official_url: https://developers.cloudflare.com/workers-ai/platform/pricing/
+    source_name: Cloudflare Developers
+    keywords: [free allocation, free]
+
+  - id: huggingface-free
+    provider: Hugging Face
+    offer_type: free_tier
+    priority: 84
+    title_zh: Hugging Face 免费账户
+    title_en: Hugging Face Free Account
+    offer_zh: 免费账户可使用公开模型、Spaces 和社区资源，具体限制以官方价格页为准。
+    offer_en: A free account can use public models, Spaces and community resources; limits follow the official pricing page.
+    eligibility_zh: 注册 Hugging Face 账户即可；资源限制以官方页面为准。
+    eligibility_en: Register a Hugging Face account; resource limits follow the official page.
+    expiry_zh: 长期计划；额度可能调整。
+    expiry_en: Ongoing programme; allowances may change.
+    official_url: https://huggingface.co/pricing
+    source_name: Hugging Face
+    keywords: [free]
+
+  - id: vercel-hobby
+    provider: Vercel
+    offer_type: free_tier
+    priority: 78
+    title_zh: Vercel Hobby 免费计划
+    title_en: Vercel Hobby Plan
+    offer_zh: Vercel 提供 Hobby 免费计划，可部署 AI 应用；额度和商用限制以官方页面为准。
+    offer_en: Vercel offers a free Hobby plan for AI apps; allowances and commercial-use limits follow the official page.
+    eligibility_zh: 需要 Vercel 账户；计划资格以官方页面为准。
+    eligibility_en: A Vercel account is required; plan eligibility follows the official page.
+    expiry_zh: 长期计划；额度与规则可能调整。
+    expiry_en: Ongoing plan; allowances and rules may change.
+    official_url: https://vercel.com/pricing
+    source_name: Vercel
+    keywords: [hobby, free]
+
+  - id: supabase-free
+    provider: Supabase
+    offer_type: free_tier
+    priority: 80
+    title_zh: Supabase Free 计划
+    title_en: Supabase Free Plan
+    offer_zh: Supabase 提供 Free 数据库与后端额度，可搭配 AI 应用；限制以官方价格页为准。
+    offer_en: Supabase offers a Free database and backend allowance for AI apps; limits follow the official pricing page.
+    eligibility_zh: 需要 Supabase 账户；地区和项目限制以官方页面为准。
+    eligibility_en: A Supabase account is required; regional and project limits follow the official page.
+    expiry_zh: 长期计划；免费项目可能因闲置规则暂停。
+    expiry_en: Ongoing plan; free projects may pause under inactivity rules.
+    official_url: https://supabase.com/pricing
+    source_name: Supabase
+    keywords: [free]
+
+  - id: neon-free
+    provider: Neon
+    offer_type: free_tier
+    priority: 74
+    title_zh: Neon Free 计划
+    title_en: Neon Free Plan
+    offer_zh: Neon 提供免费 Postgres 计划，可用于 AI 应用开发；具体额度以官方价格页为准。
+    offer_en: Neon offers a free Postgres plan for AI app development; allowances follow the official pricing page.
+    eligibility_zh: 需要 Neon 账户；地区和项目限制以官方页面为准。
+    eligibility_en: A Neon account is required; regional and project limits follow the official page.
+    expiry_zh: 长期计划；额度可能调整。
+    expiry_en: Ongoing plan; allowances may change.
+    official_url: https://neon.com/pricing
+    source_name: Neon
+    keywords: [free]
+
+  - id: qdrant-free
+    provider: Qdrant
+    offer_type: free_tier
+    priority: 72
+    title_zh: Qdrant Cloud 免费层
+    title_en: Qdrant Cloud Free Tier
+    offer_zh: Qdrant Cloud 提供免费向量数据库层，适合原型和 RAG 项目；额度以官方页面为准。
+    offer_en: Qdrant Cloud offers a free vector-database tier for prototypes and RAG projects; allowances follow the official page.
+    eligibility_zh: 需要 Qdrant Cloud 账户；地区与资源限制以官方页面为准。
+    eligibility_en: A Qdrant Cloud account is required; regional and resource limits follow the official page.
+    expiry_zh: 长期计划；额度可能调整。
+    expiry_en: Ongoing plan; allowances may change.
+    official_url: https://qdrant.tech/pricing/
+    source_name: Qdrant
+    keywords: [free]
+
+  - id: pinecone-starter
+    provider: Pinecone
+    offer_type: free_tier
+    priority: 70
+    title_zh: Pinecone Starter 计划
+    title_en: Pinecone Starter Plan
+    offer_zh: Pinecone 提供免费入门层或 Starter 资源，具体额度和功能以官方价格页为准。
+    offer_en: Pinecone offers a free entry or Starter allowance; exact limits and features follow the official pricing page.
+    eligibility_zh: 需要 Pinecone 账户；地区和功能限制以官方页面为准。
+    eligibility_en: A Pinecone account is required; regional and feature limits follow the official page.
+    expiry_zh: 长期计划；额度可能调整。
+    expiry_en: Ongoing plan; allowances may change.
+    official_url: https://www.pinecone.io/pricing/
+    source_name: Pinecone
+    keywords: [starter, free]
+
+  - id: langsmith-free
+    provider: LangChain
+    offer_type: free_tier
+    priority: 76
+    title_zh: LangSmith 免费开发者计划
+    title_en: LangSmith Free Developer Plan
+    offer_zh: LangSmith 提供免费开发者层，用于调试和评估 AI 应用；额度以官方价格页为准。
+    offer_en: LangSmith offers a free developer tier for debugging and evaluating AI apps; allowances follow the official pricing page.
+    eligibility_zh: 需要 LangChain 账户；地区和功能限制以官方页面为准。
+    eligibility_en: A LangChain account is required; regional and feature limits follow the official page.
+    expiry_zh: 长期计划；额度可能调整。
+    expiry_en: Ongoing plan; allowances may change.
+    official_url: https://www.langchain.com/pricing
+    source_name: LangChain
+    keywords: [free]
+
+  - id: n8n-community
+    provider: n8n
+    offer_type: open_source
+    priority: 80
+    title_zh: n8n 社区版
+    title_en: n8n Community Edition
+    offer_zh: n8n 提供可自托管的社区版，可用于构建 AI 工作流；许可证和功能边界以官方页面为准。
+    offer_en: n8n offers a self-hosted Community Edition for AI workflows; licence and feature boundaries follow the official page.
+    eligibility_zh: 自行部署；使用前请核对许可证与商业使用条款。
+    eligibility_en: Self-hosted deployment; check the licence and commercial-use terms before adopting it.
+    expiry_zh: 开源版本持续可用；具体条款以官方页面为准。
+    expiry_en: The open-source edition remains available; confirm current terms on the official page.
+    official_url: https://n8n.io/pricing/
+    source_name: n8n
+    keywords: [community, free]
+
+  - id: jetbrains-education
+    provider: JetBrains
+    offer_type: student
+    priority: 82
+    title_zh: JetBrains 教育许可证
+    title_en: JetBrains Educational Licences
+    offer_zh: 学生和教师可申请 JetBrains 工具免费教育许可证，具体资格以官方页面为准。
+    offer_en: Students and teachers can request free educational JetBrains licences; eligibility follows the official page.
+    eligibility_zh: 需通过学校或教育邮箱验证。
+    eligibility_en: School or education-email verification is required.
+    expiry_zh: 教育资格和续期规则以官方页面为准。
+    expiry_en: Education eligibility and renewal rules follow the official page.
+    official_url: https://www.jetbrains.com/community/education/
+    source_name: JetBrains
+    keywords: [free, students, teachers]
+
+  - id: ollama-open-source
+    provider: Ollama
+    offer_type: open_source
+    priority: 88
+    title_zh: Ollama 开源本地模型运行器
+    title_en: Ollama Open-Source Local Model Runner
+    offer_zh: Ollama 以开源许可证提供本地模型运行能力，可自行部署；许可证以仓库为准。
+    offer_en: Ollama provides open-source local model serving for self-hosting; the repository defines the licence.
+    eligibility_zh: 自行部署；商用和再分发前请核对仓库许可证。
+    eligibility_en: Self-hosted use; check the repository licence before commercial use or redistribution.
+    expiry_zh: 开源项目持续可用；具体条款以仓库为准。
+    expiry_en: The open-source project remains available; confirm current terms in the repository.
+    official_url: https://github.com/ollama/ollama
+    source_name: GitHub
+    keywords: [mit license]
+
+  - id: vllm-open-source
+    provider: vLLM
+    offer_type: open_source
+    priority: 90
+    title_zh: vLLM 开源推理引擎
+    title_en: vLLM Open-Source Inference Engine
+    offer_zh: vLLM 以开源许可证提供高吞吐推理服务，可自行部署；许可证以仓库为准。
+    offer_en: vLLM provides open-source high-throughput inference serving for self-hosting; the repository defines the licence.
+    eligibility_zh: 自行部署；商用和再分发前请核对仓库许可证。
+    eligibility_en: Self-hosted use; check the repository licence before commercial use or redistribution.
+    expiry_zh: 开源项目持续可用；具体条款以仓库为准。
+    expiry_en: The open-source project remains available; confirm current terms in the repository.
+    official_url: https://github.com/vllm-project/vllm
+    source_name: GitHub
+    keywords: [apache license]
+
+  - id: dify-open-source
+    provider: Dify
+    offer_type: open_source
+    priority: 84
+    title_zh: Dify 开源 AI 应用平台
+    title_en: Dify Open-Source AI App Platform
+    offer_zh: Dify 提供可自托管的开源 AI 应用平台；许可证与商业使用条件以仓库为准。
+    offer_en: Dify offers a self-hosted open-source AI app platform; the repository defines the licence and commercial-use conditions.
+    eligibility_zh: 自行部署；使用前请核对仓库许可证与附加条款。
+    eligibility_en: Self-hosted deployment; check the repository licence and additional terms before adopting it.
+    expiry_zh: 开源项目持续可用；具体条款以仓库为准。
+    expiry_en: The open-source project remains available; confirm current terms in the repository.
+    official_url: https://github.com/langgenius/dify
+    source_name: GitHub
+    keywords: [apache license]
+
+  - id: flowise-open-source
+    provider: Flowise
+    offer_type: open_source
+    priority: 78
+    title_zh: Flowise 开源 AI 工作流
+    title_en: Flowise Open-Source AI Workflows
+    offer_zh: Flowise 提供可自托管的开源 AI 工作流与 Agent 构建能力；许可证以仓库为准。
+    offer_en: Flowise provides self-hosted open-source AI workflow and agent building; the repository defines the licence.
+    eligibility_zh: 自行部署；商用和再分发前请核对仓库许可证。
+    eligibility_en: Self-hosted use; check the repository licence before commercial use or redistribution.
+    expiry_zh: 开源项目持续可用；具体条款以仓库为准。
+    expiry_en: The open-source project remains available; confirm current terms in the repository.
+    official_url: https://github.com/FlowiseAI/Flowise
+    source_name: GitHub
+    keywords: [apache license]
+
+  - id: github-models-free
+    provider: GitHub
+    offer_type: trial
+    priority: 72
+    title_zh: GitHub Models 体验额度
+    title_en: GitHub Models Trial Access
+    offer_zh: GitHub Models 提供模型试用入口，免费额度和模型范围以官方页面为准。
+    offer_en: GitHub Models provides a model trial entry point; free allowances and model scope follow the official page.
+    eligibility_zh: 需要 GitHub 账户；地区与模型限制以官方页面为准。
+    eligibility_en: A GitHub account is required; regional and model limits follow the official page.
+    expiry_zh: 以官方页面标注为准。
+    expiry_en: Follow the terms shown on the official page.
+    official_url: https://github.com/marketplace/models
+    source_name: GitHub
+    keywords: [free, models]
