@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.6.0-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.6.1-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -23,6 +23,14 @@ traceable path back to the original source.
 > which covers secrets, sources, verification, and troubleshooting in order.
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
+
+## What's Fixed in 0.6.1
+
+- **Catalog stability**: r/singularity and r/LLMDevs are disabled by default because Reddit rate-limits them; BG2 is disabled until its YouTube handle resolves; 20VC now uses the verified `@20VC` handle.
+- **YouTube sign-in check**: `yt-dlp` can use an optional `YOUTUBE_COOKIES_B64` for transcripts and comments. Without it, RSS titles and descriptions still flow and the run does not fail.
+- **Release verification**: CI and Deploy Pages pass; a real collection fetched 996 items and 215 stories, with new-source failures isolated.
+
+Git tag: `v0.6.1`.
 
 ## What's New in 0.6.0
 
@@ -177,8 +185,8 @@ The seed catalog contains **129 logical sources**:
 
 - 67 RSS/Atom feeds: AI labs, companies, researchers, developer tools, media, plus Techmeme and Yahoo Finance/Digg through Google News.
 - 20 WeChat RSS-bridge feeds.
-- 14 YouTube channels: interviews, podcasts and AI commentary.
-- 13 Reddit subreddits.
+- 14 YouTube channels: interviews, podcasts and AI commentary (BG2 is disabled pending a stable handle).
+- 13 Reddit subreddits (r/singularity and r/LLMDevs are disabled because Reddit rate-limits them).
 - 2 public Telegram channels.
 - 3 GitHub release feeds.
 - Hacker News, OSS Insight, Polymarket AI markets and arXiv cs.AI / cs.LG / cs.CL.
@@ -200,6 +208,11 @@ TikTok and Instagram do not expose stable public RSS. Their entries in
 `config/sources/social.yaml` are disabled by default; configure
 `TIKTOK_RSS_BASE` / `INSTAGRAM_RSS_BASE` with a self-hosted bridge before
 enabling them.
+
+YouTube transcripts and comments depend on `yt-dlp`. If a GitHub Runner hits
+the sign-in/bot check, Base64-encode a Netscape cookie file exported from a
+logged-in browser and store it as `YOUTUBE_COOKIES_B64`; without it, YouTube
+RSS titles and descriptions still flow and collection is not blocked.
 
 ## Architecture
 

@@ -4,8 +4,8 @@ The seed catalog currently contains **129 logical sources**:
 
 - 67 RSS/Atom sources (labs, companies, researchers, developer tools, media; including Techmeme, Yahoo Finance via Google News and Digg via Google News)
 - 20 WeChat RSS-bridge feeds
-- 14 YouTube channels (interview and commentary channels)
-- 13 Reddit subreddits
+- 14 YouTube channels (interview and commentary channels; BG2 is disabled pending a stable handle)
+- 13 Reddit subreddits (two new ones are disabled because Reddit rate-limits them)
 - 2 Telegram public channels
 - 3 GitHub release feeds
 - Hacker News, OSS Insight, arXiv (cs.AI / cs.LG / cs.CL), Polymarket

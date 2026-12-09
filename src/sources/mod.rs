@@ -1,4 +1,5 @@
 use anyhow::{Context, Result};
+use base64::Engine as _;
 use chrono::{DateTime, TimeZone, Utc};
 use futures::stream::{self, StreamExt};
 use reqwest::Client;
@@ -949,6 +950,7 @@ async fn fetch_youtube_details(
 ) -> Result<YoutubeDetails> {
     let temp = tempfile::tempdir()?;
     let pattern = format!("{}/%(id)s.%(ext)s", temp.path().display());
+    let cookies_path = youtube_cookies_path(temp.path());
     let mut args = vec![
         "--skip-download".to_string(),
         "--dump-single-json".to_string(),
@@ -995,6 +997,10 @@ async fn fetch_youtube_details(
                 .collect::<String>()
         );
     }
+    if let Some(path) = &cookies_path {
+        args.push("--cookies".to_string());
+        args.push(path.display().to_string());
+    }
     let value: Value =
         serde_json::from_slice(&output.stdout).context("parse yt-dlp metadata JSON")?;
     let description = value
@@ -1039,6 +1045,19 @@ async fn fetch_youtube_details(
         comment_count: value.get("comment_count").and_then(Value::as_u64),
         comments_sampled,
     })
+}
+
+fn youtube_cookies_path(temp_dir: &std::path::Path) -> Option<std::path::PathBuf> {
+    let raw = std::env::var("YOUTUBE_COOKIES_B64").ok()?;
+    if raw.trim().is_empty() {
+        return None;
+    }
+    let decoded = base64::engine::general_purpose::STANDARD
+        .decode(raw.trim())
+        .ok()?;
+    let path = temp_dir.join("youtube-cookies.txt");
+    std::fs::write(&path, decoded).ok()?;
+    Some(path)
 }
 
 fn parse_youtube_comments(value: &Value, max_comments: usize) -> (String, usize) {

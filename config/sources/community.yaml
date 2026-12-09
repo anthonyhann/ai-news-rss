@@ -102,6 +102,7 @@ sources:
     lang: en
     category: community
     max_items: 15
+    enabled: false
   - id: reddit-llmdevs
     kind: reddit
     name: r/LLMDevs
@@ -110,6 +111,7 @@ sources:
     lang: en
     category: community
     max_items: 15
+    enabled: false
   - id: telegram-ai-news
     kind: telegram
     name: Telegram AI News

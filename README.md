@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.6.0-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.6.1-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -15,6 +15,14 @@ Po Radar 是一个自托管的 AI 情报台，由原创陪伴角色 **Po** 担�
 > 第一次部署建议直接阅读 [配置 SOP](#配置-sop)，按顺序完成密钥、信源、验收和排障。
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
+
+## 0.6.1 稳定性修复
+
+- **源目录收敛**：r/singularity、r/LLMDevs 因 Reddit 限流默认关闭；BG2 的 YouTube handle 暂不可解析，默认关闭；20VC 改用确认可用的 `@20VC`。
+- **YouTube 登录校验**：`yt-dlp` 支持可选的 `YOUTUBE_COOKIES_B64`，配置后抓取字幕/评论；未配置时继续保留 RSS 标题与摘要，不阻塞整次运行。
+- **发布验证**：CI、Deploy Pages 通过；真实 Collect 抓取 996 条、215 个 story，新增源单源失败被隔离。
+
+对应 Git tag：`v0.6.1`。
 
 ## 0.6.0 更新
 
@@ -136,8 +144,8 @@ AI 信息散落在实验室博客、X、YouTube、Reddit、Hacker News、GitHub�
 
 - 67 个 RSS/Atom：AI 实验室、公司、研究者、开发者工具、媒体，以及 Techmeme、Yahoo Finance/Digg 的 Google News 检索入口。
 - 20 个微信公众号 RSS 桥接源。
-- 14 个 YouTube 频道：访谈、播客和 AI 评论频道。
-- 13 个 Reddit 子版。
+- 14 个 YouTube 频道：访谈、播客和 AI 评论频道（BG2 待 handle 修复，默认关闭）。
+- 13 个 Reddit 子版（r/singularity、r/LLMDevs 因 Reddit 限流默认关闭）。
 - 2 个公开 Telegram 频道。
 - 3 个 GitHub Release feed。
 - Hacker News、OSS Insight、Polymarket AI 市场、arXiv cs.AI / cs.LG / cs.CL。
@@ -150,6 +158,8 @@ X 的 List 连接器抓取的是一个 List，而不是一个账号一个请求�
 原产品目标是 **370+ 信源**。这是一个目录目标：随着需要增加更多官方 feed、微信桥和 X handles。它不代表每两小时真的发起 370 个独立网络请求。
 
 TikTok 和 Instagram 没有稳定的公开 RSS。`config/sources/social.yaml` 中的入口默认关闭；配置自建桥接（`TIKTOK_RSS_BASE` / `INSTAGRAM_RSS_BASE`）后再启用。
+
+YouTube 字幕和评论依赖 `yt-dlp`。GitHub Runner 遇到登录/机器人校验时，把浏览器导出的 Netscape Cookie 做 Base64 后写入 `YOUTUBE_COOKIES_B64` Secret；未配置时仍保留 YouTube RSS 标题和简介，不会阻塞采集。
 
 ## 架构
 

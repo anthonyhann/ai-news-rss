@@ -75,6 +75,7 @@ jobs:
           TWITTER_AUTH_TOKEN: ${{ secrets.TWITTER_AUTH_TOKEN }}
           TWITTER_CT0: ${{ secrets.TWITTER_CT0 }}
           TWITTER_PROXY: ${{ secrets.TWITTER_PROXY }}
+          YOUTUBE_COOKIES_B64: ${{ secrets.YOUTUBE_COOKIES_B64 }}
           WECHAT_RSS_BASE: ${{ secrets.WECHAT_RSS_BASE }}
           TIKTOK_RSS_BASE: ${{ secrets.TIKTOK_RSS_BASE }}
           INSTAGRAM_RSS_BASE: ${{ secrets.INSTAGRAM_RSS_BASE }}

@@ -86,7 +86,7 @@ sources:
   - id: yt-20vc
     kind: youtube
     name: 20VC
-    url: https://www.youtube.com/@TheTwentyMinuteVC
+    url: https://www.youtube.com/@20VC
     tier: 2
     lang: en
     category: interview
@@ -115,6 +115,7 @@ sources:
     kind: youtube
     name: BG2 Pod
     url: https://www.youtube.com/@bg2pod
+    enabled: false
     tier: 2
     lang: en
     category: interview
