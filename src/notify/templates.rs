@@ -44,6 +44,11 @@ pub fn feishu_digest_card(brief: &Brief) -> Value {
         }),
     ];
 
+    if let Some(agenda) = agenda_markdown(brief) {
+        elements.push(json!({"tag": "hr"}));
+        elements.push(json!({"tag": "markdown", "content": agenda}));
+    }
+
     if let Some(opportunity) = opportunity_markdown(brief) {
         elements.push(json!({"tag": "hr"}));
         elements.push(json!({"tag": "markdown", "content": opportunity}));
@@ -230,6 +235,10 @@ pub fn wecom_digest(brief: &Brief) -> String {
         section_label(brief, "60 秒版", "60-SECOND BRIEF"),
         summary
     ));
+    if let Some(agenda) = agenda_markdown(brief) {
+        out.push_str(&agenda);
+        out.push_str("\n\n");
+    }
     if let Some(opportunity) = opportunity_markdown(brief) {
         out.push_str(&opportunity);
         out.push_str("\n\n");
@@ -357,6 +366,10 @@ pub fn telegram_digest(brief: &Brief) -> String {
         section_label(brief, "60 秒版", "60-SECOND BRIEF"),
         summary
     ));
+    if let Some(agenda) = agenda_telegram(brief) {
+        out.push_str(&agenda);
+        out.push_str("\n\n");
+    }
     if let Some(opportunity) = opportunity_telegram(brief) {
         out.push_str(&opportunity);
         out.push_str("\n\n");
@@ -703,6 +716,7 @@ pub fn email_digest_html(primary: &Brief, secondary: Option<&Brief>) -> String {
         })
         .unwrap_or_default();
     let taste_html = taste_email_html(primary);
+    let agenda_html = agenda_email_html(primary);
     let opportunity_html = opportunity_email_html(primary);
     let heading = match primary.slot.as_str() {
         "evening" => "晚上好，<br>今天再看三件事。",
@@ -723,15 +737,15 @@ pub fn email_digest_html(primary: &Brief, secondary: Option<&Brief>) -> String {
             <table role=\"presentation\" width=\"600\" cellspacing=\"0\" cellpadding=\"0\" style=\"width:100%;max-width:600px;background:#fffdf8;border:1px solid #e8ded0;border-radius:22px;overflow:hidden;\"><tr><td style=\"padding:30px 30px 26px;\">
               <div style=\"font-size:11px;letter-spacing:.12em;color:#a09383;text-transform:uppercase;\">Po Radar · {} / {} · {}</div>
               <h1 style=\"margin:8px 0 4px;font-size:30px;line-height:1.1;letter-spacing:-.045em;color:#332d27;\">{}</h1>
-              <p style=\"margin:10px 0 0;color:#786c5f;font-size:13px;line-height:1.7;\">我用 117 个信源替你读完，只讲发生了什么、跟你有什么关系、今天能怎么用。<br><span style=\"font-size:12px;\">{} No model jargon. What happened, what it means for you, and what you can try today.</span></p>
+              <p style=\"margin:10px 0 0;color:#786c5f;font-size:13px;line-height:1.7;\">我替你读完全网高信号信源，只讲发生了什么、跟你有什么关系、今天能怎么用。<br><span style=\"font-size:12px;\">{} No model jargon. What happened, what it means for you, and what you can try today.</span></p>
               <div style=\"margin:22px 0;padding:18px 20px;border-radius:18px;background:#fbf3e6;\">
                 <div style=\"font-size:10px;font-weight:800;letter-spacing:.1em;color:#a09383;\">60 秒版 · 60-SECOND BRIEF</div>
                 {}
                 <div style=\"margin:14px 0 7px;padding-top:11px;border-top:1px solid #e8ded0;font-size:10px;font-weight:800;letter-spacing:.1em;color:#a09383;\">ENGLISH</div>
                 {}
               </div>
-              {}{}{}{}{}{}{}{}
-              <p style=\"margin:22px 0 0;color:#a09383;font-size:10px;line-height:1.6;\">Po Radar · 117 个信源 · {}</p>
+              {}{}{}{}{}{}{}{}{}
+              <p style=\"margin:22px 0 0;color:#a09383;font-size:10px;line-height:1.6;\">Po Radar · 全网高信号信源 · {}</p>
             </td></tr></table>
           </td></tr></table>
         </body></html>",
@@ -742,6 +756,7 @@ pub fn email_digest_html(primary: &Brief, secondary: Option<&Brief>) -> String {
         heading_en,
         summary_zh,
         summary_en,
+        agenda_html,
         opportunity_html,
         lead_html,
         quick_html,
@@ -989,6 +1004,147 @@ fn user_tip<'a>(item: &'a TopSignal, brief: &Brief) -> &'a str {
     } else {
         &item.user_tip_en
     }
+}
+
+fn agenda_markdown(brief: &Brief) -> Option<String> {
+    let agenda = brief.agenda_pack.as_ref()?;
+    let theme = localized(brief, &agenda.theme_zh, &agenda.theme_en);
+    let thesis = localized(brief, &agenda.thesis_zh, &agenda.thesis_en);
+    let consensus = localized(brief, &agenda.consensus_zh, &agenda.consensus_en);
+    let tension = localized(brief, &agenda.tension_zh, &agenda.tension_en);
+    let impact = localized(brief, &agenda.impact_zh, &agenda.impact_en);
+    let mut out = format!(
+        "**{} · 30D**\n### {theme}\n{thesis}\n\n**{}：** {consensus}\n**{}：** {tension}\n**{}：** {impact}",
+        section_label(brief, "30 天主题雷达", "30-DAY THEME RADAR"),
+        section_label(brief, "共识", "Consensus"),
+        section_label(brief, "分歧", "Tension"),
+        section_label(brief, "对我们的影响", "Impact on us")
+    );
+    if !agenda.leader_signals.is_empty() {
+        out.push_str(&format!(
+            "\n\n**{}**\n{}",
+            section_label(brief, "访谈雷达", "LEADER SIGNALS"),
+            agenda
+                .leader_signals
+                .iter()
+                .take(2)
+                .map(|signal| {
+                    format!(
+                        "- [{} · {}]({})",
+                        signal.speaker,
+                        localized(brief, &signal.title_zh, &signal.title_en),
+                        signal.source_url
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n")
+        ));
+    }
+    if !agenda.bets.is_empty() {
+        out.push_str(&format!(
+            "\n\n**{}**",
+            section_label(brief, "内容下注", "CONTENT BETS")
+        ));
+        for (index, bet) in agenda.bets.iter().take(2).enumerate() {
+            out.push_str(&format!(
+                "\n\n{}. **{}**\n{}：{}\n{}：{}\n{}：{}\n{}：{}",
+                index + 1,
+                localized(brief, &bet.title_zh, &bet.title_en),
+                section_label(brief, "问题", "Question"),
+                localized(brief, &bet.question_zh, &bet.question_en),
+                section_label(brief, "我们的角度", "Our angle"),
+                localized(brief, &bet.angle_zh, &bet.angle_en),
+                section_label(brief, "要补的证据", "Proof to add"),
+                localized(brief, &bet.proof_zh, &bet.proof_en),
+                section_label(brief, "开头钩子", "Hook"),
+                localized(brief, &bet.hook_zh, &bet.hook_en)
+            ));
+        }
+    }
+    Some(out)
+}
+
+fn agenda_telegram(brief: &Brief) -> Option<String> {
+    let agenda = brief.agenda_pack.as_ref()?;
+    let theme = localized(brief, &agenda.theme_zh, &agenda.theme_en);
+    let thesis = localized(brief, &agenda.thesis_zh, &agenda.thesis_en);
+    let impact = localized(brief, &agenda.impact_zh, &agenda.impact_en);
+    let mut out = format!(
+        "<b>{} · 30D</b>\n<b>{}</b>\n{}\n\n{}：{}",
+        section_label(brief, "30 天主题雷达", "30-DAY THEME RADAR"),
+        escape_html(theme),
+        escape_html(thesis),
+        section_label(brief, "对我们的影响", "Impact on us"),
+        escape_html(impact)
+    );
+    for (index, bet) in agenda.bets.iter().take(2).enumerate() {
+        out.push_str(&format!(
+            "\n\n{}. <b>{}</b>\n{}：{}\n{} · <a href=\"{}\">{}</a>",
+            index + 1,
+            escape_html(localized(brief, &bet.title_zh, &bet.title_en)),
+            section_label(brief, "问题", "Question"),
+            escape_html(localized(brief, &bet.question_zh, &bet.question_en)),
+            section_label(brief, "角度", "Angle"),
+            escape_html(
+                &bet.evidence
+                    .first()
+                    .map(|e| e.url.clone())
+                    .unwrap_or_default()
+            ),
+            section_label(brief, "看一手素材", "Open source")
+        ));
+    }
+    Some(out)
+}
+
+fn agenda_email_html(brief: &Brief) -> String {
+    let Some(agenda) = brief.agenda_pack.as_ref() else {
+        return String::new();
+    };
+    let theme = localized(brief, &agenda.theme_zh, &agenda.theme_en);
+    let thesis = localized(brief, &agenda.thesis_zh, &agenda.thesis_en);
+    let consensus = localized(brief, &agenda.consensus_zh, &agenda.consensus_en);
+    let tension = localized(brief, &agenda.tension_zh, &agenda.tension_en);
+    let impact = localized(brief, &agenda.impact_zh, &agenda.impact_en);
+    let bets = agenda
+        .bets
+        .iter()
+        .take(3)
+        .map(|bet| {
+            format!(
+                "<div style=\"margin-top:12px;padding:13px 14px;border:1px solid #e8ded0;border-radius:13px;background:#fffdf8;\">
+                   <h3 style=\"margin:0 0 5px;font-size:14px;line-height:1.4;color:#332d27;\">{}</h3>
+                   <p style=\"margin:0;color:#7b4d39;font-size:11px;line-height:1.6;\"><b>问题：</b>{}</p>
+                   <p style=\"margin:6px 0 0;color:#675a4e;font-size:11px;line-height:1.6;\"><b>角度：</b>{}</p>
+                   <p style=\"margin:6px 0 0;color:#596449;font-size:10px;line-height:1.55;\"><b>要补的证据：</b>{}</p>
+                   <p style=\"margin:6px 0 0;color:#a09383;font-size:9px;line-height:1.55;\"><b>形式：</b>{}</p>
+                 </div>",
+                escape_html(localized(brief, &bet.title_zh, &bet.title_en)),
+                escape_html(localized(brief, &bet.question_zh, &bet.question_en)),
+                escape_html(localized(brief, &bet.angle_zh, &bet.angle_en)),
+                escape_html(localized(brief, &bet.proof_zh, &bet.proof_en)),
+                escape_html(localized(brief, &bet.format_zh, &bet.format_en))
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("");
+    format!(
+        "<div style=\"margin:24px 0;padding:18px 20px;border-radius:18px;background:#edf1e7;border:1px solid #dce3d2;\">
+           <div style=\"font-size:10px;font-weight:800;letter-spacing:.1em;color:#72805c;text-transform:uppercase;\">30 天主题雷达 · 30-DAY THEME RADAR</div>
+           <h2 style=\"margin:7px 0 5px;font-size:20px;line-height:1.3;color:#332d27;\">{}</h2>
+           <p style=\"margin:0;color:#596449;font-size:12px;line-height:1.6;\">{}</p>
+           <p style=\"margin:10px 0 0;color:#72805c;font-size:10px;line-height:1.55;\"><b>共识：</b>{}</p>
+           <p style=\"margin:5px 0 0;color:#72805c;font-size:10px;line-height:1.55;\"><b>分歧：</b>{}</p>
+           <p style=\"margin:6px 0 0;color:#9f432d;font-size:10px;line-height:1.55;\"><b>对我们的影响：</b>{}</p>
+           {}
+         </div>",
+        escape_html(theme),
+        escape_html(thesis),
+        escape_html(consensus),
+        escape_html(tension),
+        escape_html(impact),
+        bets
+    )
 }
 
 fn opportunity_markdown(brief: &Brief) -> Option<String> {
@@ -1531,8 +1687,8 @@ fn intro(brief: &Brief, count: usize) -> String {
 fn sources_line(brief: &Brief) -> &'static str {
     section_label(
         brief,
-        "用 117 个信源替你读完，只讲人话：发生了什么、跟你有什么关系、今天能怎么用。",
-        "I read 117 sources and keep it plain: what happened, what it means for you, and what you can try today.",
+        "替你读完全网高信号信源，只讲人话：发生了什么、跟你有什么关系、今天能怎么用。",
+        "I read the network's high-signal sources and keep it plain: what happened, what it means for you, and what you can try today.",
     )
 }
 
@@ -1597,8 +1753,9 @@ fn escape_html(value: &str) -> String {
 mod tests {
     use super::*;
     use crate::models::{
-        ActionOption, ActionPlan, BriefSection, CreatorAngle, CreatorPack, DealItem, IntelItem,
-        OpportunityPack, TasteBet, TasteDecline, TasteMemo, TopSignal,
+        ActionOption, ActionPlan, AgendaBet, AgendaEvidence, AgendaPack, BriefSection,
+        CreatorAngle, CreatorPack, DealItem, IntelItem, LeaderSignal, OpportunityPack, TasteBet,
+        TasteDecline, TasteMemo, TopSignal,
     };
 
     fn sample_brief() -> Brief {
@@ -1713,6 +1870,75 @@ mod tests {
                 lessons_zh: vec!["遮掉工具名后还成立，才是判断。".into()],
                 lessons_en: vec!["A judgment survives after every tool name is removed.".into()],
             }),
+            agenda_pack: Some(AgendaPack {
+                date: "2026-11-21".into(),
+                window_days: 30,
+                theme_zh: "竞争焦点从模型参数转向推理成本与可靠性".into(),
+                theme_en: "Competition is shifting from model parameters to inference cost and reliability".into(),
+                thesis_zh: "过去 30 天的访谈与工程信号指向同一个方向。".into(),
+                thesis_en: "Interviews and engineering signals from the past 30 days point in one direction.".into(),
+                narrative_zh: "先看访谈，再用社区与工程信号交叉验证。".into(),
+                narrative_en: "Start with interviews, then cross-check with community and engineering signals.".into(),
+                consensus_zh: "稳定、便宜地跑起来比单次演示更重要。".into(),
+                consensus_en: "Reliable and cheap operation matters more than a one-off demo.".into(),
+                tension_zh: "访谈给出方向，社区仍在追问成本与责任。".into(),
+                tension_en: "Interviews give direction; communities still ask about cost and responsibility.".into(),
+                impact_zh: "对我们的影响：选题要落到工作流和账单。".into(),
+                impact_en: "For us: ground topics in workflow and bills.".into(),
+                leader_signals: vec![LeaderSignal {
+                    speaker: "AI CEO".into(),
+                    title_zh: "长访谈：推理成本".into(),
+                    title_en: "Long interview: inference cost".into(),
+                    claim_zh: "访谈中承认成本仍是主要限制。".into(),
+                    claim_en: "The interview acknowledges cost remains a major limit.".into(),
+                    source_name: "Interview".into(),
+                    source_url: "https://example.com/interview".into(),
+                    published_at: None,
+                }],
+                bets: vec![AgendaBet {
+                    id: "s1".into(),
+                    story_ids: vec!["s1".into()],
+                    title_zh: "推理成本这一期怎么做".into(),
+                    title_en: "How to make the inference-cost episode".into(),
+                    question_zh: "AI 变慢或变贵时，问题到底出在哪一段？".into(),
+                    question_en: "When AI gets slower or more expensive, which part is to blame?".into(),
+                    thesis_zh: "成本不是模型参数，而是完整链路。".into(),
+                    thesis_en: "Cost is not a parameter; it is the whole path.".into(),
+                    why_now_zh: "访谈与工程信号同时出现。".into(),
+                    why_now_en: "Interview and engineering signals are converging.".into(),
+                    impact_zh: "帮读者算清一笔真实账单。".into(),
+                    impact_en: "Help readers calculate one real bill.".into(),
+                    angle_zh: "用同一任务跑三种推理配置。".into(),
+                    angle_en: "Run one task through three inference configurations.".into(),
+                    proof_zh: "补一次延迟与成本对照。".into(),
+                    proof_en: "Add a latency and cost comparison.".into(),
+                    format_zh: "6 分钟实测".into(),
+                    format_en: "6-minute test".into(),
+                    hook_zh: "别急着换模型，先看账单。".into(),
+                    hook_en: "Before switching models, read the bill.".into(),
+                    counterpoint_zh: "如果瓶颈来自网络，结论要改。".into(),
+                    counterpoint_en: "If the bottleneck is the network, change the conclusion.".into(),
+                    heat: 8.0,
+                    credibility: 8.0,
+                    fit: 9.0,
+                    virality: 7.0,
+                    evidence: vec![AgendaEvidence {
+                        title_zh: "推理成本".into(),
+                        title_en: "Inference cost".into(),
+                        source_name: "Interview".into(),
+                        url: "https://example.com/interview".into(),
+                    }],
+                }],
+                declines: vec![TasteDecline {
+                    title_zh: "没有实测的 CEO 金句合集".into(),
+                    title_en: "CEO quote roundup without a test".into(),
+                    reason_zh: "没有自己的工作流，就只是二次转述。".into(),
+                    reason_en: "Without our own workflow, it is a second-hand recap.".into(),
+                }],
+                source_mix_zh: "访谈 + 工程 + 社区".into(),
+                source_mix_en: "Interviews + engineering + community".into(),
+                model: "test".into(),
+            }),
             opportunity_pack: Some(OpportunityPack {
                 intel: vec![IntelItem {
                     story_id: "s1".into(),
@@ -1762,6 +1988,9 @@ mod tests {
         assert!(rendered.contains("看完整简报"));
         assert!(rendered.contains("今日可以写"));
         assert!(rendered.contains("今日品味判断"));
+        assert!(rendered.contains("30 天主题雷达"));
+        assert!(rendered.contains("竞争焦点从模型参数转向推理成本与可靠性"));
+        assert!(rendered.contains("内容下注"));
         assert!(rendered.contains("情报与羊毛"));
         assert!(rendered.contains("新模型免费试用一个月"));
         assert!(rendered.contains("公开合法优惠"));
@@ -1780,6 +2009,8 @@ mod tests {
         assert!(email.contains("OpenAI introduces a new multimodal reasoning model"));
         assert!(email.contains("CREATOR BOARD"));
         assert!(email.contains("TASTE CALL"));
+        assert!(email.contains("30-DAY THEME RADAR"));
+        assert!(email.contains("竞争焦点从模型参数转向推理成本与可靠性"));
         assert!(email.contains("INTEL & DEALS"));
         assert!(email.contains("LAWFUL OFFER"));
         assert!(email.contains("合规边界"));

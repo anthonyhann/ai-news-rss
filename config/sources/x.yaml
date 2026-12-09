@@ -34,6 +34,13 @@ x_handles:
   - claudeai
   - ClaudeDevs
   - GoogleLabs
+  - elonmusk
+  - MarioNawfal
+  - sundarpichai
+  - AndrewYNg
+  - EMostaque
+  - JeffDean
+  - grok
 
 sources:
   - id: x-ai-builders
@@ -45,3 +52,20 @@ sources:
     category: social
     max_items: 40
     enabled: true
+  - id: x-ai-leaders-interviews-30d
+    kind: x
+    name: X AI Leaders Interviews · Grok 30d
+    url: https://x.com/search
+    tier: 2
+    lang: en
+    category: interview
+    max_items: 24
+    enabled: true
+    connector:
+      # Grok-style 30-day search: the browser worker opens X search with a
+      # since: window and samples interview/podcast conversations from leaders.
+      mode: search
+      lookback_days: 30
+      min_likes: 20
+      max_scrolls: 24
+      query: "(interview OR podcast OR conversation OR fireside OR \"sit down\" OR \"my conversation\" OR \"we discussed\") (AI OR model OR AGI OR agents OR compute) (from:elonmusk OR from:sama OR from:sundarpichai OR from:demishassabis OR from:MarioNawfal OR from:AndrewYNg OR from:EMostaque OR from:JeffDean)"

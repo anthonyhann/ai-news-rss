@@ -1864,6 +1864,304 @@ a:hover {
   margin-top: 6px;
 }
 
+.agenda-board {
+  margin: 0 0 28px;
+  padding: 22px;
+  border: 1px solid color-mix(in srgb, var(--olive) 28%, var(--line));
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 0% 0%, rgba(114, 128, 92, 0.12), transparent 36%),
+    radial-gradient(circle at 100% 100%, rgba(205, 111, 73, 0.1), transparent 38%),
+    var(--surface);
+}
+
+.agenda-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.agenda-head h3 {
+  max-width: 780px;
+  margin: 7px 0 6px;
+  color: var(--ink);
+  font-size: clamp(20px, 2.8vw, 30px);
+  font-weight: 620;
+  letter-spacing: -0.045em;
+  line-height: 1.18;
+}
+
+.agenda-head p {
+  max-width: 740px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.agenda-window {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  border: 1px solid color-mix(in srgb, var(--olive) 35%, var(--line));
+  border-radius: 50%;
+  color: var(--olive);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.agenda-triptych {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.agenda-triptych > div {
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-warm) 45%, transparent);
+}
+
+.agenda-triptych span {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--faint);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.agenda-triptych p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.agenda-triptych .agenda-impact {
+  border-color: color-mix(in srgb, var(--terracotta) 24%, var(--line));
+  background: color-mix(in srgb, var(--surface-peach) 43%, transparent);
+}
+
+.agenda-triptych .agenda-impact span {
+  color: var(--terracotta-deep);
+}
+
+.leader-strip {
+  margin-top: 20px;
+  padding-top: 17px;
+  border-top: 1px dashed var(--line);
+}
+
+.leader-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.leader-signal {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  color: var(--ink-soft);
+}
+
+.leader-signal:hover {
+  border-color: color-mix(in srgb, var(--olive) 42%, var(--line));
+  text-decoration: none;
+}
+
+.leader-signal strong {
+  color: var(--terracotta-deep);
+  font-size: 10px;
+}
+
+.leader-signal span {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.leader-signal small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.agenda-bet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 11px;
+  margin-top: 20px;
+}
+
+.agenda-bet {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  gap: 10px;
+  padding: 17px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: color-mix(in srgb, var(--surface-raised) 88%, transparent);
+  box-shadow: var(--shadow-soft);
+}
+
+.agenda-bet-top,
+.agenda-bet-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+
+.agenda-format {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--surface-sage);
+  color: var(--olive);
+  font-size: 8px;
+  font-weight: 750;
+  text-align: right;
+}
+
+.agenda-bet h4 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.agenda-question {
+  margin: 0;
+  color: var(--terracotta-deep);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.agenda-thesis {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.agenda-bet-field span,
+.agenda-bet-pair span {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--faint);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+}
+
+.agenda-bet-field p,
+.agenda-bet-pair p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 10px;
+  line-height: 1.65;
+}
+
+.agenda-bet-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.agenda-hook,
+.agenda-counter,
+.agenda-user-impact {
+  margin: 0;
+  padding: 9px 10px;
+  border-radius: 10px;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.agenda-hook {
+  background: color-mix(in srgb, var(--surface-citrus) 45%, transparent);
+  color: var(--gold);
+}
+
+.agenda-counter {
+  background: color-mix(in srgb, var(--surface-sage) 42%, transparent);
+  color: var(--olive);
+}
+
+.agenda-user-impact {
+  border-left: 2px solid var(--terracotta);
+  border-radius: 0 9px 9px 0;
+  background: color-mix(in srgb, var(--surface-peach) 34%, transparent);
+  color: var(--terracotta-deep);
+}
+
+.agenda-scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.agenda-scores span {
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--surface-warm);
+  color: var(--faint);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 8px;
+}
+
+.agenda-bet-actions {
+  justify-content: flex-start;
+  margin-top: auto;
+  padding-top: 5px;
+}
+
+.agenda-bet-actions a {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.agenda-declines {
+  margin-top: 20px;
+  padding: 14px 16px;
+  border-top: 1px dashed var(--line);
+  color: var(--muted);
+}
+
+.agenda-declines > div {
+  display: flex;
+  gap: 8px;
+  margin-top: 7px;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.agenda-declines strong {
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.agenda-declines span {
+  color: var(--muted);
+}
+
 .opportunity-board {
   margin: 0 0 28px;
   padding: 22px;
@@ -3249,6 +3547,25 @@ a:hover {
   .opportunity-head {
     flex-direction: column;
     gap: 12px;
+  }
+
+  .agenda-head {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .agenda-triptych,
+  .agenda-bet-pair {
+    grid-template-columns: 1fr;
+  }
+
+  .agenda-board {
+    padding: 17px;
+  }
+
+  .agenda-declines > div {
+    flex-direction: column;
+    gap: 2px;
   }
 
   .opportunity-counts {

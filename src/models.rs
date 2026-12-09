@@ -18,6 +18,7 @@ pub enum SourceKind {
     Youtube,
     Wechat,
     X,
+    Polymarket,
     Arxiv,
     #[serde(rename = "huggingface", alias = "hugging_face")]
     HuggingFace,
@@ -36,6 +37,7 @@ impl SourceKind {
             Self::Youtube => "youtube",
             Self::Wechat => "wechat",
             Self::X => "x",
+            Self::Polymarket => "polymarket",
             Self::Arxiv => "arxiv",
             Self::HuggingFace => "huggingface",
             Self::Fixture => "fixture",
@@ -472,6 +474,140 @@ pub struct TasteMemo {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct LeaderSignal {
+    #[serde(default)]
+    pub speaker: String,
+    #[serde(default)]
+    pub title_zh: String,
+    #[serde(default)]
+    pub title_en: String,
+    #[serde(default)]
+    pub claim_zh: String,
+    #[serde(default)]
+    pub claim_en: String,
+    #[serde(default)]
+    pub source_name: String,
+    #[serde(default)]
+    pub source_url: String,
+    #[serde(default)]
+    pub published_at: Option<DateTime<Utc>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct AgendaEvidence {
+    #[serde(default)]
+    pub title_zh: String,
+    #[serde(default)]
+    pub title_en: String,
+    #[serde(default)]
+    pub source_name: String,
+    #[serde(default)]
+    pub url: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct AgendaBet {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub story_ids: Vec<String>,
+    #[serde(default)]
+    pub title_zh: String,
+    #[serde(default)]
+    pub title_en: String,
+    #[serde(default)]
+    pub question_zh: String,
+    #[serde(default)]
+    pub question_en: String,
+    #[serde(default)]
+    pub thesis_zh: String,
+    #[serde(default)]
+    pub thesis_en: String,
+    #[serde(default)]
+    pub why_now_zh: String,
+    #[serde(default)]
+    pub why_now_en: String,
+    #[serde(default)]
+    pub impact_zh: String,
+    #[serde(default)]
+    pub impact_en: String,
+    #[serde(default)]
+    pub angle_zh: String,
+    #[serde(default)]
+    pub angle_en: String,
+    #[serde(default)]
+    pub proof_zh: String,
+    #[serde(default)]
+    pub proof_en: String,
+    #[serde(default)]
+    pub format_zh: String,
+    #[serde(default)]
+    pub format_en: String,
+    #[serde(default)]
+    pub hook_zh: String,
+    #[serde(default)]
+    pub hook_en: String,
+    #[serde(default)]
+    pub counterpoint_zh: String,
+    #[serde(default)]
+    pub counterpoint_en: String,
+    #[serde(default)]
+    pub heat: f64,
+    #[serde(default)]
+    pub credibility: f64,
+    #[serde(default)]
+    pub fit: f64,
+    #[serde(default)]
+    pub virality: f64,
+    #[serde(default)]
+    pub evidence: Vec<AgendaEvidence>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct AgendaPack {
+    #[serde(default)]
+    pub date: String,
+    #[serde(default)]
+    pub window_days: u32,
+    #[serde(default)]
+    pub theme_zh: String,
+    #[serde(default)]
+    pub theme_en: String,
+    #[serde(default)]
+    pub thesis_zh: String,
+    #[serde(default)]
+    pub thesis_en: String,
+    #[serde(default)]
+    pub narrative_zh: String,
+    #[serde(default)]
+    pub narrative_en: String,
+    #[serde(default)]
+    pub consensus_zh: String,
+    #[serde(default)]
+    pub consensus_en: String,
+    #[serde(default)]
+    pub tension_zh: String,
+    #[serde(default)]
+    pub tension_en: String,
+    #[serde(default)]
+    pub impact_zh: String,
+    #[serde(default)]
+    pub impact_en: String,
+    #[serde(default)]
+    pub leader_signals: Vec<LeaderSignal>,
+    #[serde(default)]
+    pub bets: Vec<AgendaBet>,
+    #[serde(default)]
+    pub declines: Vec<TasteDecline>,
+    #[serde(default)]
+    pub source_mix_zh: String,
+    #[serde(default)]
+    pub source_mix_en: String,
+    #[serde(default)]
+    pub model: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct IntelItem {
     #[serde(default)]
     pub story_id: String,
@@ -571,6 +707,8 @@ pub struct Brief {
     pub creator_pack: Option<CreatorPack>,
     #[serde(default)]
     pub taste_memo: Option<TasteMemo>,
+    #[serde(default)]
+    pub agenda_pack: Option<AgendaPack>,
     #[serde(default)]
     pub opportunity_pack: Option<OpportunityPack>,
     #[serde(default)]

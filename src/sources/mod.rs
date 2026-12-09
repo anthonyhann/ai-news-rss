@@ -46,6 +46,7 @@ pub async fn collect_one(
         SourceKind::Telegram => fetch_telegram(spec, client).await,
         SourceKind::Youtube => fetch_youtube(spec, client).await,
         SourceKind::X => x::fetch_x(cfg, spec).await,
+        SourceKind::Polymarket => fetch_polymarket(spec, client).await,
         SourceKind::Fixture => Ok(vec![]),
     };
     match result {
@@ -380,6 +381,170 @@ pub async fn fetch_reddit(spec: &SourceSpec, client: &Client) -> Result<Vec<RawI
     Ok(out)
 }
 
+pub async fn fetch_polymarket(spec: &SourceSpec, client: &Client) -> Result<Vec<RawItem>> {
+    let url = spec.target_url().unwrap_or(
+        "https://gamma-api.polymarket.com/events?closed=false&order=volume24hr&ascending=false&limit=100",
+    );
+    let response = client
+        .get(url)
+        .header("User-Agent", "ainews/0.1 (+https://github.com/ai-news-rss)")
+        .send()
+        .await?
+        .error_for_status()?;
+    let value: Value = response.json().await?;
+    let events = value
+        .as_array()
+        .or_else(|| value.get("events").and_then(Value::as_array))
+        .cloned()
+        .unwrap_or_default();
+    let keywords = spec
+        .connector
+        .get("keywords")
+        .and_then(Value::as_array)
+        .map(|values| {
+            values
+                .iter()
+                .filter_map(Value::as_str)
+                .map(|value| value.to_ascii_lowercase())
+                .collect::<Vec<_>>()
+        })
+        .filter(|keywords| !keywords.is_empty())
+        .unwrap_or_else(|| {
+            vec![
+                "ai".into(),
+                "openai".into(),
+                "anthropic".into(),
+                "gemini".into(),
+                "nvidia".into(),
+                "model".into(),
+                "agent".into(),
+            ]
+        });
+    let min_volume = spec
+        .connector
+        .get("min_volume_24h")
+        .and_then(Value::as_f64)
+        .unwrap_or(500.0);
+    let now = Utc::now();
+    let mut out = Vec::new();
+    for event in events.into_iter().take(spec.max_items.max(20) * 4) {
+        let title = event
+            .get("title")
+            .or_else(|| event.get("question"))
+            .and_then(Value::as_str)
+            .unwrap_or("Polymarket event");
+        let slug = event
+            .get("slug")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        let description = event
+            .get("description")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        let haystack = format!("{title} {slug} {description}").to_ascii_lowercase();
+        let volume = event
+            .get("volume24hr")
+            .or_else(|| event.get("volume24Hr"))
+            .or_else(|| event.get("volume"))
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0);
+        if volume < min_volume || !keywords.iter().any(|keyword| haystack.contains(keyword)) {
+            continue;
+        }
+        let event_url = event
+            .get("url")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .unwrap_or_else(|| format!("https://polymarket.com/event/{slug}"));
+        let mut market_lines = Vec::new();
+        if let Some(markets) = event.get("markets").and_then(Value::as_array) {
+            for market in markets.iter().take(4) {
+                let question = market
+                    .get("question")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                let outcomes = market
+                    .get("outcomes")
+                    .and_then(Value::as_str)
+                    .and_then(|raw| serde_json::from_str::<Vec<String>>(raw).ok())
+                    .unwrap_or_default();
+                let prices = market
+                    .get("outcomePrices")
+                    .and_then(Value::as_str)
+                    .and_then(|raw| serde_json::from_str::<Vec<String>>(raw).ok())
+                    .unwrap_or_default();
+                if question.is_empty() || outcomes.is_empty() || prices.is_empty() {
+                    continue;
+                }
+                let odds = outcomes
+                    .iter()
+                    .zip(prices.iter())
+                    .filter_map(|(outcome, price)| {
+                        price
+                            .parse::<f64>()
+                            .ok()
+                            .map(|price| format!("{outcome} {:.0}%", price * 100.0))
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" · ");
+                market_lines.push(format!("{question} — {odds}"));
+            }
+        }
+        let content = if market_lines.is_empty() {
+            description.to_string()
+        } else {
+            format!(
+                "{description}\n\n--- Market probabilities ---\n{}",
+                market_lines.join("\n")
+            )
+        };
+        let event_id = event
+            .get("id")
+            .and_then(|value| value.as_str().map(str::to_string))
+            .unwrap_or_else(|| {
+                if slug.is_empty() {
+                    title.to_string()
+                } else {
+                    slug.to_string()
+                }
+            });
+        let mut item = RawItem {
+            id: format!("{}:polymarket:{}", spec.id, event_id),
+            source_id: spec.id.clone(),
+            kind: SourceKind::Polymarket,
+            title: format!("Polymarket: {title}"),
+            url: event_url.clone(),
+            canonical_url: normalize_url(&event_url),
+            author: "Polymarket".into(),
+            published_at: now,
+            fetched_at: now,
+            content,
+            excerpt: String::new(),
+            lang: "en".into(),
+            title_zh: None,
+            title_en: None,
+            summary_zh: None,
+            summary_en: None,
+            score: None,
+            simhash: 0,
+            metadata: json!({
+                "category": "prediction-market",
+                "volume_24h": volume,
+                "liquidity": event.get("liquidity"),
+                "end_date": event.get("endDate"),
+                "market_count": event.get("markets").and_then(Value::as_array).map(Vec::len),
+                "discussion_url": event_url,
+            }),
+        };
+        item.ensure_derived();
+        out.push(item);
+        if out.len() >= spec.max_items {
+            break;
+        }
+    }
+    Ok(out)
+}
+
 pub async fn fetch_github(spec: &SourceSpec, client: &Client) -> Result<Vec<RawItem>> {
     let owner = spec.owner.clone().or_else(|| {
         spec.connector
@@ -645,9 +810,10 @@ pub async fn fetch_youtube(spec: &SourceSpec, client: &Client) -> Result<Vec<Raw
     let url = spec
         .target_url()
         .context("YouTube source needs channel feed URL")?;
-    let mut items = fetch_rss(
+    let feed_url = resolve_youtube_feed_url(spec, url, client).await?;
+    let items = fetch_rss(
         &SourceSpec {
-            url: Some(url.to_string()),
+            url: Some(feed_url),
             kind: SourceKind::Rss,
             ..spec.clone()
         },
@@ -659,54 +825,256 @@ pub async fn fetch_youtube(spec: &SourceSpec, client: &Client) -> Result<Vec<Raw
         .get("transcript")
         .and_then(Value::as_bool)
         .unwrap_or(false);
-    if transcript_enabled {
-        for item in &mut items {
-            if let Ok(transcript) = fetch_youtube_transcript(&item.url).await {
-                if !transcript.is_empty() {
-                    item.content = transcript;
-                    item.excerpt = item.content.chars().take(280).collect();
+    let comments_enabled = spec
+        .connector
+        .get("comments")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    if !transcript_enabled && !comments_enabled {
+        return Ok(items);
+    }
+    let max_comments = spec
+        .connector
+        .get("max_comments")
+        .and_then(Value::as_u64)
+        .unwrap_or(6)
+        .clamp(1, 20) as usize;
+    let long_form_min_seconds = spec
+        .connector
+        .get("long_form_min_seconds")
+        .and_then(Value::as_u64)
+        .unwrap_or(900);
+    let enriched = stream::iter(items.into_iter().enumerate().map(|(index, mut item)| async move {
+        match fetch_youtube_details(
+            &item.url,
+            transcript_enabled,
+            comments_enabled,
+            max_comments,
+        )
+        .await
+        {
+            Ok(details) => {
+                if !details.content.trim().is_empty() {
+                    item.content = details.content;
+                    item.excerpt = item.content.chars().take(1800).collect();
                     item.simhash = simhash64(&format!("{} {}", item.title, item.excerpt));
+                }
+                if let Some(metadata) = item.metadata.as_object_mut() {
+                    metadata.insert("category".into(), json!("interview"));
+                    metadata.insert("duration_seconds".into(), json!(details.duration));
+                    metadata.insert("view_count".into(), json!(details.view_count));
+                    metadata.insert("comment_count".into(), json!(details.comment_count));
+                    metadata.insert("comments_sampled".into(), json!(details.comments_sampled));
+                    metadata.insert(
+                        "long_form".into(),
+                        json!(details.duration.unwrap_or(0) >= long_form_min_seconds),
+                    );
+                }
+            }
+            Err(error) => {
+                tracing::warn!(url = %item.url, %error, "YouTube enrichment failed; keeping RSS item");
+            }
+        }
+        (index, item)
+    }))
+    .buffer_unordered(4)
+    .collect::<Vec<_>>()
+    .await;
+    let mut enriched = enriched;
+    enriched.sort_by_key(|(index, _)| *index);
+    Ok(enriched.into_iter().map(|(_, item)| item).collect())
+}
+
+async fn resolve_youtube_feed_url(spec: &SourceSpec, url: &str, client: &Client) -> Result<String> {
+    if url.contains("/feeds/videos.xml") || url.contains("channel_id=") || url.contains("/channel/")
+    {
+        if url.contains("/channel/") && !url.contains("/feeds/videos.xml") {
+            if let Some(id) = url.split("/channel/").nth(1) {
+                return Ok(format!(
+                    "https://www.youtube.com/feeds/videos.xml?channel_id={}",
+                    id.split(['/', '?']).next().unwrap_or_default()
+                ));
+            }
+        }
+        return Ok(url.to_string());
+    }
+    let handle = spec
+        .connector
+        .get("handle")
+        .and_then(Value::as_str)
+        .map(str::to_string)
+        .or_else(|| {
+            url.split("/@").nth(1).map(|value| {
+                value
+                    .split(['/', '?'])
+                    .next()
+                    .unwrap_or_default()
+                    .to_string()
+            })
+        })
+        .filter(|value| !value.is_empty())
+        .context("YouTube source needs channel_id, channel URL, or handle")?;
+    let page_url = format!("https://www.youtube.com/@{handle}");
+    let html = client
+        .get(&page_url)
+        .header("User-Agent", "Mozilla/5.0 (compatible; ainews/0.1)")
+        .send()
+        .await?
+        .error_for_status()?
+        .text()
+        .await?;
+    let channel_id = regex::Regex::new(r#""channelId":"(UC[a-zA-Z0-9_-]+)""#)?
+        .captures(&html)
+        .and_then(|captures| captures.get(1))
+        .map(|value| value.as_str().to_string())
+        .with_context(|| format!("could not resolve YouTube channel id for @{handle}"))?;
+    Ok(format!(
+        "https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}"
+    ))
+}
+
+struct YoutubeDetails {
+    content: String,
+    duration: Option<u64>,
+    view_count: Option<u64>,
+    comment_count: Option<u64>,
+    comments_sampled: usize,
+}
+
+async fn fetch_youtube_details(
+    url: &str,
+    transcript: bool,
+    comments: bool,
+    max_comments: usize,
+) -> Result<YoutubeDetails> {
+    let temp = tempfile::tempdir()?;
+    let pattern = format!("{}/%(id)s.%(ext)s", temp.path().display());
+    let mut args = vec![
+        "--skip-download".to_string(),
+        "--dump-single-json".to_string(),
+        "--no-warnings".to_string(),
+        "--no-playlist".to_string(),
+        "-o".to_string(),
+        pattern.clone(),
+    ];
+    if transcript {
+        args.extend(
+            [
+                "--write-auto-subs",
+                "--write-subs",
+                "--sub-langs",
+                "en.*,zh.*",
+                "--sub-format",
+                "vtt",
+            ]
+            .into_iter()
+            .map(str::to_string),
+        );
+    }
+    if comments {
+        args.extend([
+            "--write-comments".to_string(),
+            "--extractor-args".to_string(),
+            format!("youtube:max_comments={max_comments},all,0"),
+        ]);
+    }
+    args.push(url.to_string());
+    let output = tokio::time::timeout(
+        std::time::Duration::from_secs(120),
+        tokio::process::Command::new("yt-dlp").args(&args).output(),
+    )
+    .await
+    .context("yt-dlp timed out")??;
+    if !output.status.success() {
+        anyhow::bail!(
+            "yt-dlp failed with status {}: {}",
+            output.status,
+            String::from_utf8_lossy(&output.stderr)
+                .chars()
+                .take(500)
+                .collect::<String>()
+        );
+    }
+    let value: Value =
+        serde_json::from_slice(&output.stdout).context("parse yt-dlp metadata JSON")?;
+    let description = value
+        .get("description")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_string();
+    let mut transcript_text = String::new();
+    if transcript {
+        let mut files = Vec::new();
+        for entry in std::fs::read_dir(temp.path())? {
+            let path = entry?.path();
+            if path.extension().and_then(|e| e.to_str()) == Some("vtt") {
+                files.push(path);
+            }
+        }
+        files.sort();
+        for file in files.iter().take(2) {
+            if let Ok(raw) = std::fs::read_to_string(file) {
+                let cleaned = clean_vtt(&raw);
+                if !cleaned.is_empty() {
+                    transcript_text = cleaned;
+                    break;
                 }
             }
         }
     }
-    Ok(items)
+    let mut content = if transcript_text.is_empty() {
+        description
+    } else {
+        transcript_text
+    };
+    let (comment_block, comments_sampled) = parse_youtube_comments(&value, max_comments);
+    if !comment_block.is_empty() {
+        content.push_str("\n\n--- Top Comments ---\n");
+        content.push_str(&comment_block);
+    }
+    Ok(YoutubeDetails {
+        content,
+        duration: value.get("duration").and_then(Value::as_u64),
+        view_count: value.get("view_count").and_then(Value::as_u64),
+        comment_count: value.get("comment_count").and_then(Value::as_u64),
+        comments_sampled,
+    })
 }
 
-async fn fetch_youtube_transcript(url: &str) -> Result<String> {
-    let temp = tempfile::tempdir()?;
-    let pattern = format!("{}/%(id)s.%(ext)s", temp.path().display());
-    let status = tokio::process::Command::new("yt-dlp")
-        .args([
-            "--skip-download",
-            "--write-auto-subs",
-            "--write-subs",
-            "--sub-langs",
-            "en.*,zh.*",
-            "--sub-format",
-            "vtt",
-            "-o",
-            &pattern,
-            url,
-        ])
-        .status()
-        .await?;
-    if !status.success() {
-        anyhow::bail!("yt-dlp failed with status {status}");
-    }
-    let mut files = Vec::new();
-    for entry in std::fs::read_dir(temp.path())? {
-        let path = entry?.path();
-        if path.extension().and_then(|e| e.to_str()) == Some("vtt") {
-            files.push(path);
+fn parse_youtube_comments(value: &Value, max_comments: usize) -> (String, usize) {
+    let comments = value
+        .get("comments")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let mut block = Vec::new();
+    for comment in comments
+        .iter()
+        .filter(|comment| comment.get("parent").is_none_or(Value::is_null))
+        .take(max_comments)
+    {
+        let text = comment
+            .get("text")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .replace('\n', " ");
+        if text.trim().is_empty() {
+            continue;
         }
+        let author = comment
+            .get("author")
+            .and_then(Value::as_str)
+            .unwrap_or("viewer");
+        let likes = comment
+            .get("like_count")
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        block.push(format!(
+            "[{author} · {likes} likes] {}",
+            text.chars().take(500).collect::<String>()
+        ));
     }
-    files.sort();
-    let Some(file) = files.first() else {
-        return Ok(String::new());
-    };
-    let raw = std::fs::read_to_string(file)?;
-    Ok(clean_vtt(&raw))
+    (block.join("\n"), block.len())
 }
 
 fn clean_vtt(raw: &str) -> String {
@@ -785,5 +1153,21 @@ mod tests {
     fn cleans_vtt_timestamps_and_duplicate_cues() {
         let raw = "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHello\n\n00:00:02.000 --> 00:00:03.000\nHello\n\n00:00:03.000 --> 00:00:04.000\nworld\n";
         assert_eq!(clean_vtt(raw), "Hello world");
+    }
+
+    #[test]
+    fn keeps_top_level_youtube_comments_only() {
+        let value = json!({
+            "comments": [
+                {"author": "alice", "text": "first useful objection", "like_count": 12, "parent": null},
+                {"author": "bob", "text": "reply should not double count", "like_count": 4, "parent": "root"},
+                {"author": "carol", "text": "second useful detail", "like_count": 8}
+            ]
+        });
+        let (block, count) = parse_youtube_comments(&value, 6);
+        assert_eq!(count, 2);
+        assert!(block.contains("alice"));
+        assert!(block.contains("carol"));
+        assert!(!block.contains("reply should not double count"));
     }
 }

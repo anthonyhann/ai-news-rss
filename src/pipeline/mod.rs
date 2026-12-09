@@ -10,8 +10,8 @@ use crate::deals::DealEngine;
 use crate::dedup::{new_story, story_source_from_item};
 use crate::llm::{EventRelation, LlmProvider, MockLlm, OpenAiLlm, sync_brief_markdown};
 use crate::models::{
-    CreatorPack, FeedPayload, OpportunityPack, RawItem, RunStats, Score, SourceKind, SourceSpec,
-    Story, TasteMemo,
+    AgendaPack, CreatorPack, FeedPayload, OpportunityPack, RawItem, RunStats, Score, SourceKind,
+    SourceSpec, Story, TasteMemo,
 };
 use crate::notify;
 use crate::sources;
@@ -262,6 +262,7 @@ impl Pipeline {
             self.store.save_action_plan(&date, &action_plan).await?;
             self.write_actions_public(&action_plan)?;
             let taste_memo = self.write_taste_memo_or_fallback(&date, &top).await?;
+            let agenda_pack = self.write_agenda_pack_or_fallback(&date, &top).await?;
             let opportunity_pack = self
                 .attach_active_deals(self.write_opportunity_pack_or_fallback(&date, &top).await?)
                 .await?;
@@ -284,6 +285,7 @@ impl Pipeline {
                     creator_pack_loaded = true;
                 }
                 brief.taste_memo = taste_memo.clone();
+                brief.agenda_pack = agenda_pack.clone();
                 brief.opportunity_pack = opportunity_pack.clone();
                 sync_brief_markdown(&mut brief);
                 self.store.save_brief(&brief).await?;
@@ -315,6 +317,7 @@ impl Pipeline {
         self.store.save_action_plan(&date, &action_plan).await?;
         self.write_actions_public(&action_plan)?;
         let taste_memo = self.write_taste_memo_or_fallback(&date, &top).await?;
+        let agenda_pack = self.write_agenda_pack_or_fallback(&date, &top).await?;
         let opportunity_pack = self
             .attach_active_deals(self.write_opportunity_pack_or_fallback(&date, &top).await?)
             .await?;
@@ -345,6 +348,7 @@ impl Pipeline {
                 creator_pack_loaded = true;
             }
             brief.taste_memo = taste_memo.clone();
+            brief.agenda_pack = agenda_pack.clone();
             brief.opportunity_pack = opportunity_pack.clone();
             sync_brief_markdown(&mut brief);
             self.store.save_brief(&brief).await?;
@@ -485,6 +489,46 @@ impl Pipeline {
         }
     }
 
+    async fn write_agenda_pack_or_fallback(
+        &self,
+        date: &str,
+        top: &[Story],
+    ) -> Result<Option<AgendaPack>> {
+        let stories = self.agenda_stories(top).await?;
+        match self.llm.write_agenda_pack(date, &stories).await {
+            Ok(Some(pack)) => Ok(Some(pack)),
+            Ok(None) => MockLlm::new().write_agenda_pack(date, &stories).await,
+            Err(error) => {
+                tracing::warn!(%error, "agenda pack failed; using deterministic fallback");
+                MockLlm::new().write_agenda_pack(date, &stories).await
+            }
+        }
+    }
+
+    async fn agenda_stories(&self, top: &[Story]) -> Result<Vec<Story>> {
+        let recent = self.store.recent_stories_since(30, 1000).await?;
+        let mut selected = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        let mut push = |story: &Story, selected: &mut Vec<Story>| {
+            if seen.insert(story.id.clone()) && selected.len() < 28 {
+                selected.push(story.clone());
+            }
+        };
+        for story in recent.iter().filter(|story| is_interview_story(story)) {
+            push(story, &mut selected);
+        }
+        for story in top.iter().take(12) {
+            push(story, &mut selected);
+        }
+        for story in recent.iter().filter(|story| is_cross_check_story(story)) {
+            push(story, &mut selected);
+        }
+        for story in recent.iter().take(12) {
+            push(story, &mut selected);
+        }
+        Ok(selected)
+    }
+
     async fn write_brief_or_fallback(
         &self,
         date: &str,
@@ -593,6 +637,75 @@ fn fill_story_from_sources(story: &mut Story) {
     {
         story.community = excerpt.chars().take(500).collect();
     }
+}
+
+fn is_interview_story(story: &Story) -> bool {
+    if matches!(
+        story.category.to_ascii_lowercase().as_str(),
+        "interview" | "podcast" | "talk"
+    ) {
+        return true;
+    }
+    let text = format!(
+        "{} {} {} {}",
+        story.title_zh, story.title_en, story.summary_zh, story.summary_en
+    )
+    .to_ascii_lowercase();
+    let names = [
+        "elon",
+        "musk",
+        "altman",
+        "sam altman",
+        "dario",
+        "amodei",
+        "demis",
+        "hassabis",
+        "jensen",
+        "huang",
+        "karpathy",
+        "mario",
+        "nawfal",
+        "lex fridman",
+        "dwarkesh",
+        "no priors",
+        "latent space",
+        "20vc",
+        "all-in",
+        "bg2",
+        "a16z",
+        "y combinator",
+        "访谈",
+        "对话",
+        "播客",
+    ];
+    names.iter().any(|name| text.contains(name))
+        || story.sources.iter().any(|source| {
+            let source_text =
+                format!("{} {}", source.source_name, source.author).to_ascii_lowercase();
+            names.iter().any(|name| source_text.contains(name))
+                || source.source_name.to_ascii_lowercase().contains("podcast")
+        })
+}
+
+fn is_cross_check_story(story: &Story) -> bool {
+    if matches!(
+        story.category.to_ascii_lowercase().as_str(),
+        "community" | "prediction-market" | "open-source" | "research"
+    ) {
+        return true;
+    }
+    story.sources.iter().any(|source| {
+        matches!(
+            source.kind,
+            SourceKind::Reddit
+                | SourceKind::HackerNews
+                | SourceKind::Github
+                | SourceKind::OssInsight
+                | SourceKind::Arxiv
+                | SourceKind::Polymarket
+                | SourceKind::X
+        )
+    })
 }
 
 fn fill_story_from_score(story: &mut Story, score: &Score) {

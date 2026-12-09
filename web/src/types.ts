@@ -125,6 +125,77 @@ export interface TasteMemo {
   lessons_en: string[];
 }
 
+export interface LeaderSignal {
+  speaker: string;
+  title_zh: string;
+  title_en: string;
+  claim_zh: string;
+  claim_en: string;
+  source_name: string;
+  source_url: string;
+  published_at?: string | null;
+}
+
+export interface AgendaEvidence {
+  title_zh: string;
+  title_en: string;
+  source_name: string;
+  url: string;
+}
+
+export interface AgendaBet {
+  id: string;
+  story_ids: string[];
+  title_zh: string;
+  title_en: string;
+  question_zh: string;
+  question_en: string;
+  thesis_zh: string;
+  thesis_en: string;
+  why_now_zh: string;
+  why_now_en: string;
+  impact_zh: string;
+  impact_en: string;
+  angle_zh: string;
+  angle_en: string;
+  proof_zh: string;
+  proof_en: string;
+  format_zh: string;
+  format_en: string;
+  hook_zh: string;
+  hook_en: string;
+  counterpoint_zh: string;
+  counterpoint_en: string;
+  heat: number;
+  credibility: number;
+  fit: number;
+  virality: number;
+  evidence: AgendaEvidence[];
+}
+
+export interface AgendaPack {
+  date: string;
+  window_days: number;
+  theme_zh: string;
+  theme_en: string;
+  thesis_zh: string;
+  thesis_en: string;
+  narrative_zh: string;
+  narrative_en: string;
+  consensus_zh: string;
+  consensus_en: string;
+  tension_zh: string;
+  tension_en: string;
+  impact_zh: string;
+  impact_en: string;
+  leader_signals: LeaderSignal[];
+  bets: AgendaBet[];
+  declines: TasteDecline[];
+  source_mix_zh: string;
+  source_mix_en: string;
+  model?: string;
+}
+
 export interface IntelItem {
   story_id: string;
   title_zh: string;
@@ -226,6 +297,7 @@ export interface Brief {
   action_plan?: ActionPlan;
   creator_pack?: CreatorPack;
   taste_memo?: TasteMemo;
+  agenda_pack?: AgendaPack;
   opportunity_pack?: OpportunityPack;
   markdown: string;
   model: string;

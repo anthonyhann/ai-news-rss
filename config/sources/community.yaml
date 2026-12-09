@@ -94,6 +94,22 @@ sources:
     lang: en
     category: community
     max_items: 15
+  - id: reddit-singularity
+    kind: reddit
+    name: r/singularity
+    subreddit: singularity
+    tier: 4
+    lang: en
+    category: community
+    max_items: 15
+  - id: reddit-llmdevs
+    kind: reddit
+    name: r/LLMDevs
+    subreddit: LLMDevs
+    tier: 4
+    lang: en
+    category: community
+    max_items: 15
   - id: telegram-ai-news
     kind: telegram
     name: Telegram AI News
@@ -144,3 +160,14 @@ sources:
     lang: en
     category: open-source
     max_items: 20
+  - id: polymarket-ai
+    kind: polymarket
+    name: Polymarket AI Markets
+    url: https://gamma-api.polymarket.com/events?closed=false&order=volume24hr&ascending=false&limit=100
+    tier: 3
+    lang: en
+    category: prediction-market
+    max_items: 12
+    connector:
+      min_volume_24h: 500
+      keywords: [ai, openai, anthropic, gemini, nvidia, model, agent, agi, compute]

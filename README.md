@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.5.0-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.6.0-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -15,6 +15,16 @@ Po Radar 是一个自托管的 AI 情报台，由原创陪伴角色 **Po** 担�
 > 第一次部署建议直接阅读 [配置 SOP](#配置-sop)，按顺序完成密钥、信源、验收和排障。
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
+
+## 0.6.0 更新
+
+- **30 天主题雷达**：不再只按当天高分排序，而是优先收集 CEO/技术领袖的长访谈、播客、X 30 天搜索和 YouTube 长视频，再用 Reddit、HN、Polymarket、GitHub、arXiv 和新闻交叉验证，最后归纳一个方向、共识、分歧和对我们的影响。
+- **品味判断落地**：每个主题产出 3 个内容下注，必须回答“问题是什么、为什么是现在、我们的独特角度、要补的实测/证据、适合形式、开头钩子、什么会推翻它”，并明确这一轮放弃什么。
+- **访谈优先与可追溯**：新增 Lex Fridman、Dwarkesh、Latent Space、No Priors、a16z、Y Combinator、20VC、All-In、BG2 等长访谈源；YouTube 同步抓取时长、观看、评论样本和字幕，X 新增 30 天领袖搜索模式。
+- **更全的信源面**：新增 Polymarket AI 市场、Techmeme、Yahoo Finance/Digg（通过 Google News 索引）、arXiv cs.LG / cs.CL，以及 Reddit r/singularity、r/LLMDevs；TikTok/Instagram 保留可选 RSS Bridge 入口。
+- **新页面与日报**：网页简报新增“30 天主题雷达”和访谈信号；Markdown、飞书、企业微信、钉钉、Telegram、邮件同步展示主题、影响和内容下注。
+
+对应 Git tag：`v0.6.0`。
 
 ## 0.5.0 更新
 
@@ -85,12 +95,13 @@ AI 信息散落在实验室博客、X、YouTube、Reddit、Hacker News、GitHub�
 
 | 模块 | 已实现 |
 |---|---|
-| 信源 | RSS/Atom、Hacker News、Reddit、GitHub Releases、OSS Insight、Telegram、YouTube、arXiv、微信公众号 RSS 桥、X List |
+| 信源 | RSS/Atom、Techmeme、Yahoo Finance/Digg（Google News 索引）、Hacker News、Reddit、GitHub Releases、OSS Insight、Telegram、YouTube（字幕+评论）、arXiv、Polymarket、微信公众号 RSS 桥、X List + 30 天领袖搜索；TikTok/Instagram 可选 RSS Bridge |
 | 去重 | 规范化 URL、SHA-256 内容哈希、SimHash 分桶、标题 Jaccard、模型事件合并 |
 | 评分 | 0–100 编辑评分，含非 AI、传言、无原文链接、过期内容的硬上限 |
 | 简报 | 面向普通 AI 用户的中英双语解读 + 每日创作板：发生了什么、跟你有什么关系、今天可以怎么用；每个选题附钩子、独特角度、适合形式、可引用素材和反方提醒 |
 | 情报/羊毛 | 每日最多 2 条情报和 4 条公开合法优惠；独立官方目录、自动复检、过期隐藏、跨天去重与新羊毛告警；标注资格、截止时间、复检时间和合规边界 |
 | 品味 | 按“什么值得下注、什么只能当证据、什么应该放弃”做每日判断，区分事实与判断，并沉淀可迁移经验 |
+| 主题雷达 | 以 30 天为窗口，综合访谈、社区、预测市场和研究信号，输出一个主题、共识/分歧、对我们的影响和 3 个可执行内容下注 |
 | 容错 | 模型超时/重试可配置，Digest 失败时自动降级生成；创作板按新闻类型生成差异化角度 |
 | 行动 | 思维树生成 3–5 个候选行动，按影响、可行性、见效速度、置信度选择；候选评分在简报中公开可见 |
 | 告警 | ≥90 分、置信度 ≥0.80、24 小时故事去重，支持实质性更新 |
@@ -105,6 +116,12 @@ AI 信息散落在实验室博客、X、YouTube、Reddit、Hacker News、GitHub�
 
 ![Po Radar action plan](docs/assets/action-plan.png)
 
+### 30 天主题雷达
+
+它不是“过去 30 天新闻排行榜”，而是一条编辑判断：先看第一手长访谈和领袖原话，再用社区争论、预测市场概率、GitHub/arXiv 和产品发布检查这句话能否落地。最终只保留一个主题，输出共识、分歧、对我们的影响，以及 3 个需要个人考场才能成立的内容题。
+
+每个内容题都要求同时写出：问题、判断、为什么是现在、我们的角度、要补的证据、形式、开头钩子、可能推翻它的反例和来源链接。访谈原话只能当证据，不能替代自己的实测和取舍。
+
 ### 情报与羊毛
 
 “情报”不是另一份新闻摘要：它只从已采集的故事中提炼事实、对普通人的判断和来源状态，并明确哪些数字仍要回原文核对。
@@ -115,26 +132,31 @@ AI 信息散落在实验室博客、X、YouTube、Reddit、Hacker News、GitHub�
 
 ## 信源覆盖
 
-种子目录包含 **117 个逻辑信源**：
+种子目录包含 **129 个逻辑信源**：
 
-- 64 个 RSS/Atom：AI 实验室、公司、研究者、开发者工具和媒体。
+- 67 个 RSS/Atom：AI 实验室、公司、研究者、开发者工具、媒体，以及 Techmeme、Yahoo Finance/Digg 的 Google News 检索入口。
 - 20 个微信公众号 RSS 桥接源。
-- 13 个 YouTube 频道。
-- 11 个 Reddit 子版。
+- 14 个 YouTube 频道：访谈、播客和 AI 评论频道。
+- 13 个 Reddit 子版。
 - 2 个公开 Telegram 频道。
 - 3 个 GitHub Release feed。
-- 25 个官方羊毛目录：云免费额度、学生计划、AI API 免费层、向量数据库免费层和开源许可。
-- Hacker News、OSS Insight、arXiv，以及 1 个 X List 连接器。
+- Hacker News、OSS Insight、Polymarket AI 市场、arXiv cs.AI / cs.LG / cs.CL。
+- 2 个 X 连接器：XBuilder List + 30 天领袖访谈搜索。
+- 2 个可选 TikTok/Instagram RSS Bridge（默认关闭，需自建桥接）。
+- 另有 25 个官方羊毛目录：云免费额度、学生计划、AI API 免费层、向量数据库免费层和开源许可。
 
-X 连接器抓取的是一个 List，而不是一个账号一个请求。把目标 AI Builder 的 handles 放在 `config/sources/x.yaml`，将 `X_LIST_URL` 指向你创建的 X List 即可。一个 List 可以放入 300+ 个账号，但仍然只消耗一次浏览器采集。
+X 的 List 连接器抓取的是一个 List，而不是一个账号一个请求。把目标 AI Builder 的 handles 放在 `config/sources/x.yaml`，将 `X_LIST_URL` 指向你创建的 X List 即可。一个 List 可以放入 300+ 个账号，但仍然只消耗一次浏览器采集。另一个连接器使用 X 搜索的 30 天 `since:` 窗口，专门寻找 CEO/技术领袖的长访谈与对话。
 
 原产品目标是 **370+ 信源**。这是一个目录目标：随着需要增加更多官方 feed、微信桥和 X handles。它不代表每两小时真的发起 370 个独立网络请求。
+
+TikTok 和 Instagram 没有稳定的公开 RSS。`config/sources/social.yaml` 中的入口默认关闭；配置自建桥接（`TIKTOK_RSS_BASE` / `INSTAGRAM_RSS_BASE`）后再启用。
 
 ## 架构
 
 ```text
 News Sources
-  RSS / HN / Reddit / GitHub / OSS Insight / Telegram / YouTube / WeChat / X
+  RSS / Techmeme / Yahoo Finance / Digg / HN / Reddit / GitHub / OSS Insight
+  Polymarket / Telegram / YouTube (字幕+评论) / arXiv / WeChat / X List + 30d search
         │
         ▼
 Stage 1：URL + 内容哈希 + SimHash + 标题 Jaccard
@@ -150,6 +172,8 @@ Score：0–100 编辑评分 + 确定性硬上限
         │
         ▼
 Editor model → 人话解读 + 每日创作板 + 品味判断 + 情报/羊毛 + 思维树行动建议
+        │
+30-day interview/community/market synthesis → 主题雷达 + 3 个内容下注
         │
         ├── 模型超时/可疑内容 → 确定性降级简报、合规过滤与差异化创作板
         └── 正常完成 → 真实模型双语简报
@@ -388,7 +412,7 @@ cargo run -- sources reset example-ai-blog
 - `dedup_days`、`simhash_hamming`、`title_jaccard`：跨天去重严格度。
 - `languages`：简报语言列表。
 
-提示词在 `config/prompts/`。修改 `score.md`、`dedup.md`、`brief.md`、`opportunities.md` 或 `action.md` 会影响下一次模型调用；建议先在 fixture 或单源采集中验证，再跑全量。`opportunities.md` 明确禁止共享账号、改区、绕过付费墙、代充、批量注册等灰产路径，并要求没有可靠线索时返回空数组。
+提示词在 `config/prompts/`。修改 `score.md`、`dedup.md`、`brief.md`、`agenda.md`、`opportunities.md` 或 `action.md` 会影响下一次模型调用；建议先在 fixture 或单源采集中验证，再跑全量。`agenda.md` 规定必须优先使用一手访谈、事实先过关、区分共识与分歧，并输出可执行的内容下注；`opportunities.md` 明确禁止共享账号、改区、绕过付费墙、代充、批量注册等灰产路径，并要求没有可靠线索时返回空数组。
 
 羊毛配置在 `config/app.toml` 的 `[deals]`：
 

@@ -1,0 +1,28 @@
+# TikTok and Instagram do not provide stable public RSS feeds. These entries
+# intentionally require a self-hosted RSS bridge (RSS-Bridge, RSS.app or an
+# equivalent) and stay disabled until the environment variables are configured.
+sources:
+  - id: tiktok-ai-builders
+    kind: rss
+    name: TikTok AI Builders
+    url: ${TIKTOK_RSS_BASE}
+    enabled: false
+    tier: 3
+    lang: en
+    category: short-video
+    max_items: 20
+    connector:
+      platform: tiktok
+      fetch_full_text: false
+  - id: instagram-ai-builders
+    kind: rss
+    name: Instagram AI Builders
+    url: ${INSTAGRAM_RSS_BASE}
+    enabled: false
+    tier: 3
+    lang: en
+    category: short-video
+    max_items: 20
+    connector:
+      platform: instagram
+      fetch_full_text: false

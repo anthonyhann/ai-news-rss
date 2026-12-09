@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { loadBrief, loadFeed } from "./data";
 import PoAvatar from "./PoAvatar";
 import type {
+  AgendaPack,
   Brief,
   BriefSummary,
   CreatorPack,
@@ -662,6 +663,7 @@ function Briefs(props: {
         ? selected.creator_pack
         : fallbackCreatorPack(selected);
     const tasteMemo = selected.taste_memo ?? fallbackTasteMemo(selected, creatorPack);
+    const agendaPack = selected.agenda_pack ?? fallbackAgendaPack(selected);
     const opportunityPack = selected.opportunity_pack ?? fallbackOpportunityPack(selected);
     const showActionPlan =
       !!selected.action_plan &&
@@ -687,6 +689,7 @@ function Briefs(props: {
               <p key={`${line}-${index}`}><span>{String(index + 1).padStart(2, "0")}</span>{localizedBriefCopy(line, briefLanguage)}</p>
             ))}
           </div>
+          <AgendaBoard pack={agendaPack} lang={briefLanguage} t={t} />
           <OpportunityBoard pack={opportunityPack} lang={briefLanguage} t={t} />
           {creatorPack.angles.length > 0 && (
             <CreatorBoard pack={creatorPack} lang={briefLanguage} t={t} />
@@ -1077,6 +1080,211 @@ function TasteMemoBoard({ memo, lang, t }: { memo: TasteMemo; lang: Lang; t: (zh
       </div>
     </section>
   );
+}
+
+function AgendaBoard({ pack, lang, t }: { pack: AgendaPack; lang: Lang; t: (zh: string, en: string) => string }) {
+  return (
+    <section className="agenda-board" aria-labelledby="agenda-title">
+      <div className="agenda-head">
+        <div>
+          <span className="eyebrow">{t("30 天主题雷达", "30-DAY THEME RADAR")}</span>
+          <h3 id="agenda-title">{localizedText(pack.theme_zh, pack.theme_en, lang)}</h3>
+          <p>{localizedText(pack.thesis_zh, pack.thesis_en, lang)}</p>
+        </div>
+        <span className="agenda-window">30D</span>
+      </div>
+      <div className="agenda-triptych">
+        <div>
+          <span>{t("正在形成共识", "CONSENSUS")}</span>
+          <p>{localizedText(pack.consensus_zh, pack.consensus_en, lang)}</p>
+        </div>
+        <div>
+          <span>{t("仍存在的分歧", "TENSION")}</span>
+          <p>{localizedText(pack.tension_zh, pack.tension_en, lang)}</p>
+        </div>
+        <div className="agenda-impact">
+          <span>{t("对我们的影响", "IMPACT ON US")}</span>
+          <p>{localizedText(pack.impact_zh, pack.impact_en, lang)}</p>
+        </div>
+      </div>
+      {pack.leader_signals.length > 0 && (
+        <div className="leader-strip">
+          <span className="eyebrow">{t("访谈与一手信号", "LEADER & FIRST-PARTY SIGNALS")}</span>
+          <div className="leader-grid">
+            {pack.leader_signals.slice(0, 4).map((signal, index) => (
+              <a
+                className="leader-signal"
+                key={`${signal.source_url}-${index}`}
+                href={signal.source_url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <strong>{signal.speaker || signal.source_name}</strong>
+                <span>{localizedText(signal.title_zh, signal.title_en, lang)}</span>
+                <small>{localizedText(signal.claim_zh, signal.claim_en, lang)}</small>
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="agenda-bet-grid">
+        {pack.bets.slice(0, 3).map((bet, index) => {
+          const title = localizedText(bet.title_zh, bet.title_en, lang);
+          const question = localizedText(bet.question_zh, bet.question_en, lang);
+          const thesis = localizedText(bet.thesis_zh, bet.thesis_en, lang);
+          const whyNow = localizedText(bet.why_now_zh, bet.why_now_en, lang);
+          const impact = localizedText(bet.impact_zh, bet.impact_en, lang);
+          const angle = localizedText(bet.angle_zh, bet.angle_en, lang);
+          const proof = localizedText(bet.proof_zh, bet.proof_en, lang);
+          const format = localizedText(bet.format_zh, bet.format_en, lang);
+          const hook = localizedText(bet.hook_zh, bet.hook_en, lang);
+          const counterpoint = localizedText(bet.counterpoint_zh, bet.counterpoint_en, lang);
+          const copyText = [
+            title,
+            `${t("要回答的问题", "Question")}: ${question}`,
+            `${t("判断", "Thesis")}: ${thesis}`,
+            `${t("为什么是现在", "Why now")}: ${whyNow}`,
+            `${t("我们的角度", "Our angle")}: ${angle}`,
+            `${t("要补的证据", "Proof to add")}: ${proof}`,
+            `${t("适合形式", "Format")}: ${format}`,
+            `${t("开头钩子", "Hook")}: ${hook}`,
+            `${t("什么会推翻它", "What would falsify it")}: ${counterpoint}`,
+            bet.evidence.map((evidence) => evidence.url).join("\n"),
+          ].join("\n");
+          return (
+            <article className="agenda-bet" key={`${bet.id}-${index}`}>
+              <div className="agenda-bet-top">
+                <span className="creator-index">{String(index + 1).padStart(2, "0")}</span>
+                <span className="agenda-format">{format}</span>
+              </div>
+              <h4>{title}</h4>
+              <p className="agenda-question">{question}</p>
+              <p className="agenda-thesis">{thesis}</p>
+              <div className="agenda-bet-field">
+                <span>{t("我们的角度", "OUR ANGLE")}</span>
+                <p>{angle}</p>
+              </div>
+              <div className="agenda-bet-pair">
+                <div>
+                  <span>{t("要补的证据", "PROOF TO ADD")}</span>
+                  <p>{proof}</p>
+                </div>
+                <div>
+                  <span>{t("为什么是现在", "WHY NOW")}</span>
+                  <p>{whyNow}</p>
+                </div>
+              </div>
+              <p className="agenda-hook"><b>{t("开头钩子", "Hook")} · </b>{hook}</p>
+              <p className="agenda-counter"><b>{t("先别写死", "Verify first")} · </b>{counterpoint}</p>
+              <p className="agenda-user-impact">{impact}</p>
+              <div className="agenda-scores" aria-label={t("选题评分", "Topic scores")}>
+                <span>{t("热度", "heat")} {Math.round(bet.heat)}</span>
+                <span>{t("可信", "credibility")} {Math.round(bet.credibility)}</span>
+                <span>{t("匹配", "fit")} {Math.round(bet.fit)}</span>
+                <span>{t("传播", "virality")} {Math.round(bet.virality)}</span>
+              </div>
+              <div className="agenda-bet-actions">
+                <button className="text-button" onClick={() => navigator.clipboard?.writeText(copyText)}>
+                  {t("复制选题", "Copy brief")} ↗
+                </button>
+                {bet.evidence[0]?.url && (
+                  <a href={bet.evidence[0].url} target="_blank" rel="noreferrer">
+                    {t("看一手素材", "Open source")} ↗
+                  </a>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+      {pack.declines.length > 0 && (
+        <div className="agenda-declines">
+          <span className="eyebrow">{t("这一轮先不跟", "DECLINED THIS ROUND")}</span>
+          {pack.declines.map((decline, index) => (
+            <div key={`${decline.title_zh}-${index}`}>
+              <strong>{localizedText(decline.title_zh, decline.title_en, lang)}</strong>
+              <span>{localizedText(decline.reason_zh, decline.reason_en, lang)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function fallbackAgendaPack(brief: Brief): AgendaPack {
+  const seen = new Set<string>();
+  const signals = [...brief.top_signals, ...brief.sections.flatMap((section) => section.items)]
+    .filter((item) => {
+      if (seen.has(item.story_id)) return false;
+      seen.add(item.story_id);
+      return true;
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
+  const bets = signals.map((item, index) => {
+    const profile = fallbackCreatorAngle(item);
+    return {
+      id: item.story_id,
+      story_ids: [item.story_id],
+      title_zh: item.title_zh,
+      title_en: item.title_en,
+      question_zh: "这件事真正改变了谁的工作？",
+      question_en: "Whose work does this actually change?",
+      thesis_zh: item.why_it_matters || item.summary_zh,
+      thesis_en: item.why_it_matters_en || item.summary_en,
+      why_now_zh: "它已经出现在今天的信号里，值得用一期内容把它从新闻变成判断。",
+      why_now_en: "It is already in today's signals; turn it from news into judgment in one piece.",
+      impact_zh: "对我们的影响：不要只转述发布，要把真实工作流、限制和成本放进同一个问题。",
+      impact_en: "For us: put real workflow, limitations and cost into the same question instead of recapping the launch.",
+      angle_zh: profile.angle_zh,
+      angle_en: profile.angle_en,
+      proof_zh: profile.evidence_zh,
+      proof_en: profile.evidence_en,
+      format_zh: profile.format_zh,
+      format_en: profile.format_en,
+      hook_zh: profile.hook_zh,
+      hook_en: profile.hook_en,
+      counterpoint_zh: profile.counterpoint_zh,
+      counterpoint_en: profile.counterpoint_en,
+      heat: Math.round(item.score / 10),
+      credibility: item.sources?.some((source) => source.tier === 1) ? 9 : 6,
+      fit: 8,
+      virality: item.score >= 80 ? 8 : 6,
+      evidence: (item.sources ?? []).slice(0, 2).map((source) => ({
+        title_zh: item.title_zh,
+        title_en: item.title_en,
+        source_name: source.source_name,
+        url: source.url,
+      })),
+    };
+  });
+  return {
+    date: brief.date,
+    window_days: 30,
+    theme_zh: "AI 行业的叙事正在从发布会转向真实使用与取舍",
+    theme_en: "The AI narrative is shifting from launches to real usage and trade-offs",
+    thesis_zh: "过去 30 天的高信号更关心成本、限制和真实工作流，而不只是又发布了什么。",
+    thesis_en: "The useful signals of the past 30 days are about cost, limits and real workflows, not just another launch.",
+    narrative_zh: "优先看一手采访与长视频，再用社区、市场和研究信号交叉验证。",
+    narrative_en: "Start with first-party interviews and long-form video, then cross-check with community, market and research signals.",
+    consensus_zh: "竞争点从“能不能做”转向“谁能让它稳定、便宜地跑起来”。",
+    consensus_en: "The question shifts from whether AI can do it to who can make it reliable and cheap.",
+    tension_zh: "宏大叙事和真实限制之间仍有落差，尤其是权限、成本与责任。",
+    tension_en: "There is still a gap between the grand narrative and real limits, especially permissions, cost and responsibility.",
+    impact_zh: "对我们的影响：选题应从发布快讯升级为工作流、账单和创作方式的具体变化。",
+    impact_en: "For us: move from launch briefs to concrete changes in workflow, bills and creative work.",
+    leader_signals: [],
+    bets,
+    declines: [{
+      title_zh: "没有个人考场的 CEO 金句合集",
+      title_en: "A CEO quote roundup without our own test",
+      reason_zh: "访谈原话只能当证据；没有自己的工作流、实测或取舍，就只是二次转述。",
+      reason_en: "Interview quotes are evidence only; without our own workflow or trade-off it is a second-hand recap.",
+    }],
+    source_mix_zh: "访谈与长视频优先，社区、市场和研究负责交叉验证。",
+    source_mix_en: "Interviews and long-form video lead; community, markets and research cross-check.",
+  };
 }
 
 function OpportunityBoard({ pack, lang, t }: { pack: OpportunityPack; lang: Lang; t: (zh: string, en: string) => string }) {
@@ -1482,7 +1690,7 @@ function fallbackCreatorAngle(item: Brief["sections"][number]["items"][number]) 
       counterpoint_en: "Check consent and commercial-use limits first; do not imply anyone's voice can be cloned freely.",
     };
   }
-  if (has(["latency", "gpu", "inference", "sagemaker", "endpoint", "延迟", "推理延迟", "推理服务", "算力"])) {
+  if (has(["latency", "gpu", "inference", "sagemaker", "endpoint", "vllm", "speculative", "scheduler", "serving", "延迟", "推理延迟", "推理服务", "算力", "投机解码", "调度"])) {
     return {
       hook_zh: `AI 变慢不一定是模型问题：${item.title_zh}，真正影响用户体验的是哪一段？`,
       hook_en: `Slower AI is not always a model problem: where does user experience actually break in ${item.title_en}?`,

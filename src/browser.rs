@@ -42,11 +42,62 @@ struct WorkerEnvelope {
 }
 
 pub async fn fetch_x(cfg: &AppConfig, spec: &SourceSpec) -> Result<Vec<RawItem>> {
-    let list_url = spec
-        .list_url
-        .as_deref()
-        .or(spec.url.as_deref())
-        .context("X source needs list_url or url")?;
+    let mode = spec
+        .connector
+        .get("mode")
+        .and_then(Value::as_str)
+        .unwrap_or("list");
+    let lookback_days = spec
+        .connector
+        .get("lookback_days")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    let since = (lookback_days > 0)
+        .then(|| Utc::now() - chrono::Duration::days(lookback_days.min(30) as i64));
+    let search_query = spec
+        .connector
+        .get("query")
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    let list_url = if mode == "search" {
+        let query = search_query
+            .as_deref()
+            .context("X search source needs connector.query")?;
+        let query = if let Some(since) = since {
+            format!("{query} since:{} -filter:replies", since.format("%Y-%m-%d"))
+        } else {
+            query.to_string()
+        };
+        let encoded: String = url::form_urlencoded::byte_serialize(query.as_bytes()).collect();
+        format!("https://x.com/search?q={encoded}&src=typed_query&f=live")
+    } else {
+        spec.list_url
+            .as_deref()
+            .or(spec.url.as_deref())
+            .context("X source needs list_url or url")?
+            .to_string()
+    };
+    let min_likes = spec
+        .connector
+        .get("min_likes")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    let min_replies = spec
+        .connector
+        .get("min_replies")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    let max_scrolls = spec
+        .connector
+        .get("max_scrolls")
+        .and_then(Value::as_u64)
+        .map(|value| value as usize)
+        .unwrap_or(cfg.browser.max_scrolls);
+    let scroll_delay_ms = spec
+        .connector
+        .get("scroll_delay_ms")
+        .and_then(Value::as_u64)
+        .unwrap_or(cfg.browser.scroll_delay_ms);
     let provider = cfg.browser_provider();
     let input = json!({
         "list_url": list_url,
@@ -54,8 +105,8 @@ pub async fn fetch_x(cfg: &AppConfig, spec: &SourceSpec) -> Result<Vec<RawItem>>
         "profile_dir": expand_home(&cfg.browser.profile_dir),
         "storage_state_b64_env": cfg.browser.storage_state_env,
         "max_items": spec.max_items,
-        "max_scrolls": cfg.browser.max_scrolls,
-        "scroll_delay_ms": cfg.browser.scroll_delay_ms,
+        "max_scrolls": max_scrolls,
+        "scroll_delay_ms": scroll_delay_ms,
         "timeout_ms": cfg.browser.timeout_ms,
         "proxy": proxy_from_env(&cfg.browser.proxy_env),
         "user_agent": cfg.browser.user_agent,
@@ -75,9 +126,8 @@ pub async fn fetch_x(cfg: &AppConfig, spec: &SourceSpec) -> Result<Vec<RawItem>>
         )
     };
     let extra_timeout = if provider == "ego" { 90_000 } else { 30_000 };
-    let worker_timeout = cfg.browser.timeout_ms
-        + (cfg.browser.max_scrolls as u64 * cfg.browser.scroll_delay_ms)
-        + extra_timeout;
+    let worker_timeout =
+        cfg.browser.timeout_ms + (max_scrolls as u64 * scroll_delay_ms) + extra_timeout;
     let output = run_browser_worker(&cmd, &args, &stdin_payload, worker_timeout).await?;
     let envelope: WorkerEnvelope = serde_json::from_slice(&output).with_context(|| {
         format!(
@@ -99,12 +149,20 @@ pub async fn fetch_x(cfg: &AppConfig, spec: &SourceSpec) -> Result<Vec<RawItem>>
         if post.text.trim().is_empty() || post.url.trim().is_empty() {
             continue;
         }
+        if post.likes.is_some_and(|likes| likes < min_likes)
+            || post.replies.is_some_and(|replies| replies < min_replies)
+        {
+            continue;
+        }
         let published_at = post
             .published_at
             .as_deref()
             .and_then(|v| DateTime::parse_from_rfc3339(v).ok())
             .map(|v| v.with_timezone(&Utc))
             .unwrap_or(now);
+        if since.is_some_and(|since| published_at < since) {
+            continue;
+        }
         let mut item = RawItem {
             id: format!("{}:x:{}", spec.id, stable_post_id(&post.url)),
             source_id: spec.id.clone(),
@@ -136,8 +194,11 @@ pub async fn fetch_x(cfg: &AppConfig, spec: &SourceSpec) -> Result<Vec<RawItem>>
                 "retweets": post.retweets,
                 "replies": post.replies,
                 "views": post.views,
-                "category": "social",
+                "category": spec.category,
                 "provider": provider,
+                "mode": mode,
+                "search_query": search_query,
+                "lookback_days": lookback_days,
             }),
         };
         item.ensure_derived();

@@ -290,6 +290,29 @@ impl Store {
         Ok(stories)
     }
 
+    pub async fn recent_stories_since(&self, days: i64, limit: usize) -> Result<Vec<Story>> {
+        let cutoff = Utc::now() - Duration::days(days.max(1));
+        let rows = sqlx::query(
+            r#"SELECT payload_json FROM stories
+               WHERE last_seen_at >= ?1
+               ORDER BY score DESC, last_seen_at DESC LIMIT ?2"#,
+        )
+        .bind(cutoff.to_rfc3339())
+        .bind(limit as i64)
+        .fetch_all(&self.pool)
+        .await?;
+        let mut stories = Vec::new();
+        for row in rows {
+            let json: String = row.get("payload_json");
+            if let Ok(story) = serde_json::from_str::<Story>(&json) {
+                if story.status != "merged" {
+                    stories.push(story);
+                }
+            }
+        }
+        Ok(stories)
+    }
+
     pub async fn stories_needing_score(&self, limit: usize) -> Result<Vec<Story>> {
         let rows = sqlx::query(
             r#"SELECT payload_json FROM stories

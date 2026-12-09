@@ -135,6 +135,30 @@ sources:
     tier: 3
     lang: en
     category: news
+  - id: techmeme
+    kind: rss
+    name: Techmeme
+    url: https://www.techmeme.com/feed.xml
+    tier: 2
+    lang: en
+    category: news
+    max_items: 20
+  - id: yahoo-finance-ai
+    kind: rss
+    name: Yahoo Finance AI · Google News
+    url: https://news.google.com/rss/search?q=site%3Afinance.yahoo.com%20(AI%20OR%20Nvidia%20OR%20OpenAI%20OR%20Anthropic)&hl=en-US&gl=US&ceid=US%3Aen
+    tier: 3
+    lang: en
+    category: finance
+    max_items: 20
+  - id: digg-ai
+    kind: rss
+    name: Digg AI · Google News
+    url: https://news.google.com/rss/search?q=site%3Adigg.com%20(AI%20OR%20technology%20OR%20OpenAI)&hl=en-US&gl=US&ceid=US%3Aen
+    tier: 4
+    lang: en
+    category: news
+    max_items: 10
   - id: verge
     kind: rss
     name: The Verge
@@ -265,6 +289,20 @@ sources:
     kind: arxiv
     name: arXiv cs.AI
     url: https://export.arxiv.org/rss/cs.AI
+    tier: 1
+    lang: en
+    category: research
+  - id: arxiv-lg
+    kind: arxiv
+    name: arXiv cs.LG
+    url: https://export.arxiv.org/rss/cs.LG
+    tier: 1
+    lang: en
+    category: research
+  - id: arxiv-cl
+    kind: arxiv
+    name: arXiv cs.CL
+    url: https://export.arxiv.org/rss/cs.CL
     tier: 1
     lang: en
     category: research

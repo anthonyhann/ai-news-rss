@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.5.0-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.6.0-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -23,6 +23,16 @@ traceable path back to the original source.
 > which covers secrets, sources, verification, and troubleshooting in order.
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
+
+## What's New in 0.6.0
+
+- **30-day theme radar**: prioritises long interviews, podcasts, X 30-day leader search and long-form YouTube, then cross-checks Reddit, HN, Polymarket, GitHub, arXiv and news before reducing the window to one direction, consensus, tension and impact.
+- **Taste framework applied**: each theme yields three content bets with the question, why now, our angle, proof to add, format, hook, what would falsify it and what to decline.
+- **Interview-first and traceable**: added Lex Fridman, Dwarkesh, Latent Space, No Priors, a16z, Y Combinator, 20VC, All-In and BG2; YouTube now captures duration, views, transcript and comment samples, while X gains a 30-day leader search mode.
+- **Wider source surface**: Polymarket AI markets, Techmeme, Yahoo Finance/Digg via Google News, arXiv cs.LG / cs.CL, and Reddit r/singularity / r/LLMDevs; optional TikTok/Instagram RSS-bridge entries remain disabled until configured.
+- **New page and report layer**: the dashboard now carries a 30-day theme radar and leader signals; Markdown, Feishu, WeCom, DingTalk, Telegram and email render the theme, impact and content bets.
+
+Git tag: `v0.6.0`.
 
 ## What's New in 0.5.0
 
@@ -111,12 +121,13 @@ GitHub, Telegram, WeChat RSS bridges, and newsletters. Most aggregators stop at
 
 | Area | What is included |
 |---|---|
-| Sources | RSS/Atom, Hacker News, Reddit, GitHub Releases, OSS Insight, Telegram, YouTube, arXiv, WeChat RSS bridges, X Lists |
+| Sources | RSS/Atom, Techmeme, Yahoo Finance/Digg through Google News, Hacker News, Reddit, GitHub Releases, OSS Insight, Telegram, YouTube with transcripts/comments, arXiv, Polymarket, WeChat RSS bridges, X Lists + 30-day leader search; optional TikTok/Instagram RSS bridges |
 | Deduplication | canonical URLs, SHA-256 content hashes, SimHash buckets, title Jaccard, model event merge |
 | Scoring | 0–100 editorial rubric with hard caps for non-AI, rumors, missing links, and stale content |
 | Briefs | Plain-language Chinese and English editions plus a creator board: each idea includes a hook, distinct angle, format, evidence and counterpoint |
 | Intel & deals | Up to two intel items and four lawful deals per brief, backed by an independent official catalogue with automatic rechecks, expiry hiding, cross-day deduplication and new-deal alerts |
 | Taste | Daily judgment on what to bet on, what is evidence-only and what to decline; separates facts from judgments and records transferable lessons |
+| Theme radar | A 30-day synthesis of interviews, community, prediction markets and research into one direction, consensus/tension, impact and three actionable content bets |
 | Resilience | Configurable model timeout/retries, deterministic digest fallback, and story-specific creator angles when the model is unavailable |
 | Action plan | Tree-of-Thoughts generates 3–5 candidates ranked by impact, feasibility, speed and confidence; score summaries are visible in the brief |
 | Alerts | score ≥ 90, confidence ≥ 0.80, 24-hour story deduplication, optional material follow-ups |
@@ -133,6 +144,12 @@ and one watch item; every recommendation links back to evidence. The UI exposes
 the auditable scoring summary without revealing hidden reasoning.
 
 ![Po Radar action plan](docs/assets/action-plan.png)
+
+### 30-Day Theme Radar
+
+This is not a 30-day headline ranking. It starts with first-party long interviews and leader statements, then checks them against community arguments, prediction-market probabilities, GitHub/arXiv and product releases. The output is one direction, its consensus and tension, the impact on our audience, and three content bets that require a personal test or named judgment.
+
+Every bet must state the question, thesis, why now, unique angle, proof to add, format, opening hook, falsifying counterpoint and source links. An interview quote is evidence, never a substitute for our own test or trade-off.
 
 ### Intel and Lawful Deals
 
@@ -156,16 +173,19 @@ app or a push.
 
 ## Source Coverage
 
-The seed catalog contains **117 logical sources**:
+The seed catalog contains **129 logical sources**:
 
-- 64 RSS/Atom feeds: AI labs, companies, researchers, developer tools, and media.
+- 67 RSS/Atom feeds: AI labs, companies, researchers, developer tools, media, plus Techmeme and Yahoo Finance/Digg through Google News.
 - 20 WeChat RSS-bridge feeds.
-- 13 YouTube channels.
-- 11 Reddit subreddits.
+- 14 YouTube channels: interviews, podcasts and AI commentary.
+- 13 Reddit subreddits.
 - 2 public Telegram channels.
 - 3 GitHub release feeds.
-- 25 official deal sources: cloud free tiers, student programmes, AI API free tiers, vector-database free tiers and open-source licences.
-- Hacker News, OSS Insight, arXiv, and one X List connector.
+- Hacker News, OSS Insight, Polymarket AI markets and arXiv cs.AI / cs.LG / cs.CL.
+- Two X connectors: the builder List and a 30-day leader-interview search.
+- Two optional TikTok/Instagram RSS-bridge feeds, disabled until bridge URLs are configured.
+- Separately, 25 official deal sources: cloud free tiers, student programmes, AI API free tiers, vector-database free tiers and open-source licences.
+- Hacker News, OSS Insight, arXiv, Polymarket, and two X connectors: a builder List and a 30-day leader-interview search.
 
 The X connector is one List, not one request per account. Put the builder
 handles in `config/sources/x.yaml` and set `X_LIST_URL` to the List you create.
@@ -176,11 +196,17 @@ The original product target was **370+ sources**. That is a catalog target:
 add more official feeds, WeChat bridges, and X handles as your needs grow. It
 does not mean firing 370 independent network requests every two hours.
 
+TikTok and Instagram do not expose stable public RSS. Their entries in
+`config/sources/social.yaml` are disabled by default; configure
+`TIKTOK_RSS_BASE` / `INSTAGRAM_RSS_BASE` with a self-hosted bridge before
+enabling them.
+
 ## Architecture
 
 ```text
 News Sources
-  RSS / HN / Reddit / GitHub / OSS Insight / Telegram / YouTube / WeChat / X
+  RSS / Techmeme / Yahoo Finance / Digg / HN / Reddit / GitHub / OSS Insight
+  Polymarket / Telegram / YouTube (subtitles + comments) / arXiv / WeChat / X List + 30d search
         │
         ▼
 Stage 1: URL + content hash + SimHash + title Jaccard
@@ -196,6 +222,8 @@ Score: 0–100 editorial rubric + deterministic hard caps
         │
         ▼
 Editor model → plain-language brief + creator board + taste memo + intel/deals + Tree-of-Thoughts action plan
+        │
+30-day interview/community/market synthesis → theme radar + three content bets
         │
         ├── model timeout / suspicious output → deterministic fallback, compliance filter and varied creator board
         └── success → real-model bilingual brief
@@ -473,8 +501,10 @@ Important `[pipeline]` settings:
 - `languages`: brief languages.
 
 Prompts live in `config/prompts/`. Changes to `score.md`, `dedup.md`,
-`brief.md`, `opportunities.md` or `action.md` affect the next model call; test
-with fixtures or a single source before a full run. `opportunities.md`
+`brief.md`, `agenda.md`, `opportunities.md` or `action.md` affect the next model
+call; test with fixtures or a single source before a full run. `agenda.md`
+requires first-party interviews, fact-checking, a consensus/tension split and
+actionable content bets. `opportunities.md`
 explicitly bans shared accounts, region switching, paywall bypasses, account
 top-ups and bulk registration, and requires an empty deals array when no
 reliable offer exists.

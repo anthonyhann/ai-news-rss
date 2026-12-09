@@ -1,19 +1,22 @@
 # Source Catalog
 
-The seed catalog currently contains **117 logical sources**:
+The seed catalog currently contains **129 logical sources**:
 
-- 64 RSS/Atom sources (labs, companies, researchers, developer tools, media)
+- 67 RSS/Atom sources (labs, companies, researchers, developer tools, media; including Techmeme, Yahoo Finance via Google News and Digg via Google News)
 - 20 WeChat RSS-bridge feeds
-- 13 YouTube channels
-- 11 Reddit subreddits
+- 14 YouTube channels (interview and commentary channels)
+- 13 Reddit subreddits
 - 2 Telegram public channels
 - 3 GitHub release feeds
-- Hacker News, OSS Insight, arXiv, and one X List source
+- Hacker News, OSS Insight, arXiv (cs.AI / cs.LG / cs.CL), Polymarket
+- Two X connectors: the builder List and a 30-day interview search
+- Two optional TikTok/Instagram RSS-bridge feeds (disabled until bridge URLs are set)
 
 The X List source is one connector, not one request per account. Put the
 builder handles in `x.yaml` under `x_handles` and point `X_LIST_URL` at the
 List you create. The connected List may contain 310+ accounts while still
-costing one browser run.
+costing one browser run. A second X connector uses search with a 30-day
+`since:` window for long interviews and CEO/leader conversations.
 
 The `370+` target in the original product brief is a catalog target. It is
 reached by adding more official feeds, WeChat bridge feeds, and X handles; it

@@ -76,6 +76,8 @@ jobs:
           TWITTER_CT0: ${{ secrets.TWITTER_CT0 }}
           TWITTER_PROXY: ${{ secrets.TWITTER_PROXY }}
           WECHAT_RSS_BASE: ${{ secrets.WECHAT_RSS_BASE }}
+          TIKTOK_RSS_BASE: ${{ secrets.TIKTOK_RSS_BASE }}
+          INSTAGRAM_RSS_BASE: ${{ secrets.INSTAGRAM_RSS_BASE }}
           WECOM_WEBHOOK_URL: ${{ secrets.WECOM_WEBHOOK_URL }}
           FEISHU_WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL }}
           DINGTALK_WEBHOOK_URL: ${{ secrets.DINGTALK_WEBHOOK_URL }}

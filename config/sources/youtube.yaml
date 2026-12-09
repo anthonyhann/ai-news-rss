@@ -3,22 +3,128 @@ sources:
     kind: youtube
     name: Lex Fridman
     url: https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA
-    tier: 2
+    tier: 1
     lang: en
-    category: video
-    max_items: 3
+    category: interview
+    max_items: 2
     connector:
       transcript: true
+      comments: true
+      max_comments: 8
+      long_form_min_seconds: 1200
+
   - id: yt-dwarkesh
     kind: youtube
     name: Dwarkesh Patel
     url: https://www.youtube.com/feeds/videos.xml?channel_id=UCX1v-zaMxcg4OAaLs7GAT8g
-    tier: 2
+    tier: 1
     lang: en
-    category: video
-    max_items: 3
+    category: interview
+    max_items: 2
     connector:
       transcript: true
+      comments: true
+      max_comments: 8
+      long_form_min_seconds: 1200
+
+  - id: yt-latent-space
+    kind: youtube
+    name: Latent Space
+    url: https://www.youtube.com/@LatentSpacePod
+    tier: 2
+    lang: en
+    category: interview
+    max_items: 2
+    connector:
+      transcript: true
+      comments: true
+      max_comments: 6
+      long_form_min_seconds: 1200
+
+  - id: yt-no-priors
+    kind: youtube
+    name: No Priors
+    url: https://www.youtube.com/@NoPriorsPodcast
+    tier: 2
+    lang: en
+    category: interview
+    max_items: 2
+    connector:
+      transcript: true
+      comments: true
+      max_comments: 6
+      long_form_min_seconds: 1200
+
+  - id: yt-a16z
+    kind: youtube
+    name: a16z
+    url: https://www.youtube.com/@a16z
+    tier: 2
+    lang: en
+    category: interview
+    max_items: 2
+    connector:
+      transcript: true
+      comments: true
+      max_comments: 6
+      long_form_min_seconds: 1200
+
+  - id: yt-y-combinator
+    kind: youtube
+    name: Y Combinator
+    url: https://www.youtube.com/@ycombinator
+    tier: 2
+    lang: en
+    category: interview
+    max_items: 2
+    connector:
+      transcript: true
+      comments: true
+      max_comments: 6
+      long_form_min_seconds: 1200
+
+  - id: yt-20vc
+    kind: youtube
+    name: 20VC
+    url: https://www.youtube.com/@TheTwentyMinuteVC
+    tier: 2
+    lang: en
+    category: interview
+    max_items: 2
+    connector:
+      transcript: true
+      comments: true
+      max_comments: 6
+      long_form_min_seconds: 1200
+
+  - id: yt-all-in
+    kind: youtube
+    name: All-In Podcast
+    url: https://www.youtube.com/@allinpodcast
+    tier: 2
+    lang: en
+    category: interview
+    max_items: 2
+    connector:
+      transcript: true
+      comments: true
+      max_comments: 6
+      long_form_min_seconds: 1200
+
+  - id: yt-bg2
+    kind: youtube
+    name: BG2 Pod
+    url: https://www.youtube.com/@bg2pod
+    tier: 2
+    lang: en
+    category: interview
+    max_items: 2
+    connector:
+      transcript: true
+      comments: true
+      max_comments: 6
+      long_form_min_seconds: 1200
+
   - id: yt-two-minute-papers
     kind: youtube
     name: Two Minute Papers
@@ -26,6 +132,8 @@ sources:
     tier: 2
     lang: en
     category: video
+    max_items: 2
+
   - id: yt-yannic-kilcher
     kind: youtube
     name: Yannic Kilcher
@@ -33,6 +141,8 @@ sources:
     tier: 2
     lang: en
     category: video
+    max_items: 2
+
   - id: yt-fireship
     kind: youtube
     name: Fireship
@@ -40,6 +150,8 @@ sources:
     tier: 3
     lang: en
     category: video
+    max_items: 2
+
   - id: yt-matt-wolfe
     kind: youtube
     name: Matt Wolfe
@@ -47,6 +159,8 @@ sources:
     tier: 3
     lang: en
     category: video
+    max_items: 2
+
   - id: yt-wes-roth
     kind: youtube
     name: Wes Roth
@@ -54,45 +168,4 @@ sources:
     tier: 3
     lang: en
     category: video
-  - id: yt-latent-space
-    kind: youtube
-    name: Latent Space
-    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCwC6gbFvJfJ7j7d1jfX0F2g
-    tier: 2
-    lang: en
-    category: video
-  - id: yt-no-priors
-    kind: youtube
-    name: No Priors
-    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCg2f8B7n6Q7Xb1J9yQx8W6A
-    tier: 2
-    lang: en
-    category: video
-  - id: yt-sequoia
-    kind: youtube
-    name: Sequoia Capital
-    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCWrF0pZ5J8u6z1pXb1h0J0w
-    tier: 3
-    lang: en
-    category: video
-  - id: yt-redpoint
-    kind: youtube
-    name: Redpoint AI
-    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCm9K6rby98W8JigLoZOh6FQ
-    tier: 3
-    lang: en
-    category: video
-  - id: yt-every
-    kind: youtube
-    name: Every
-    url: https://www.youtube.com/feeds/videos.xml?channel_id=UC5r8h7h8v9Q2N3o5l0XJ8Qw
-    tier: 3
-    lang: en
-    category: video
-  - id: yt-data-driven-nyc
-    kind: youtube
-    name: Data Driven NYC
-    url: https://www.youtube.com/feeds/videos.xml?channel_id=UC5r8h7h8v9Q2N3o5l0XJ8Qw
-    tier: 3
-    lang: en
-    category: video
+    max_items: 2
