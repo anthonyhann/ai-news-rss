@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.6.3-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.6.4-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -23,6 +23,15 @@ traceable path back to the original source.
 > which covers secrets, sources, verification, and troubleshooting in order.
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
+
+## What's New in 0.6.4: CEO / Leader X Posts
+
+- **A separate leader-post lane**: collects short-form X posts from @elonmusk, @sama, @sundarpichai, @satyanadella, @demishassabis, @AndrewYNg, @JeffDean, @karpathy, @ylecun, @drfeifei, @fchollet, @MarioNawfal and others, instead of waiting for a long interview.
+- **Earlier first-hand signals**: a 7-day search window with a like threshold catches product hints, technical judgments, organisation changes and public arguments before media coverage.
+- **A new priority tier**: direct CEO/leader posts get `priority=96`, below a full leader interview at `100`, and above technical experts at `90` and ordinary interviews at `82`; only posts scoring at least 60 keep that priority, so low-information replies such as “Cool” do not flood the top.
+- **Complementary depth**: short posts provide the early signal; interviews provide the full argument. Both enter the daily brief and creator-board candidates.
+
+Git tag: `v0.6.4`.
 
 ## What's New in 0.6.3: Technical-expert Watchlist
 
@@ -146,7 +155,7 @@ GitHub, Telegram, WeChat RSS bridges, and newsletters. Most aggregators stop at
 
 | Area | What is included |
 |---|---|
-| Sources | RSS/Atom, Techmeme, Yahoo Finance/Digg through Google News, Hacker News, Reddit, GitHub Releases, OSS Insight, Telegram, YouTube with transcripts/comments, arXiv, Polymarket, WeChat RSS bridges, X Lists + 30-day leader search + technical-expert search; optional TikTok/Instagram RSS bridges |
+| Sources | RSS/Atom, Techmeme, Yahoo Finance/Digg through Google News, Hacker News, Reddit, GitHub Releases, OSS Insight, Telegram, YouTube with transcripts/comments, arXiv, Polymarket, WeChat RSS bridges, X Lists + 30-day leader search + technical-expert search + 7-day leader posts; optional TikTok/Instagram RSS bridges |
 | Deduplication | canonical URLs, SHA-256 content hashes, SimHash buckets, title Jaccard, model event merge |
 | Scoring | 0–100 editorial rubric with hard caps for non-AI, rumors, missing links, and stale content |
 | Briefs | Plain-language Chinese and English editions plus a creator board: each idea includes a hook, distinct angle, format, evidence and counterpoint |
@@ -198,7 +207,7 @@ app or a push.
 
 ## Source Coverage
 
-The seed catalog contains **130 logical sources**:
+The seed catalog contains **131 logical sources**:
 
 - 67 RSS/Atom feeds: AI labs, companies, researchers, developer tools, media, plus Techmeme and Yahoo Finance/Digg through Google News.
 - 20 WeChat RSS-bridge feeds.
@@ -207,10 +216,10 @@ The seed catalog contains **130 logical sources**:
 - 2 public Telegram channels.
 - 3 GitHub release feeds.
 - Hacker News, OSS Insight, Polymarket AI markets and arXiv cs.AI / cs.LG / cs.CL.
-- Three X connectors: the builder List, a 30-day leader-interview search and a 14-day technical-expert search.
+- Four X connectors: the builder List, a 30-day leader-interview search, a 14-day technical-expert search and a 7-day CEO/leader-post search.
 - Two optional TikTok/Instagram RSS-bridge feeds, disabled until bridge URLs are configured.
 - Separately, 25 official deal sources: cloud free tiers, student programmes, AI API free tiers, vector-database free tiers and open-source licences.
-- Hacker News, OSS Insight, arXiv, Polymarket, and three X connectors: a builder List, a 30-day leader-interview search and a 14-day technical-expert search.
+- Hacker News, OSS Insight, arXiv, Polymarket, and four X connectors: a builder List, a 30-day leader-interview search, a 14-day technical-expert search and a 7-day CEO/leader-post search.
 
 The X connector is one List, not one request per account. Put the builder
 handles in `config/sources/x.yaml` and set `X_LIST_URL` to the List you create.
@@ -218,7 +227,8 @@ A List can contain 300+ accounts while still being collected as one browser
 run. A second search connector covers 30-day leader interviews; a third
 searches 14 days of hands-on posts from 18 technical experts including
 @poteto, @DrJimFan, @_jasonwei, @tri_dao, @soumithchintala, @clattner_llvm,
-@natolambert, @jxnlco and @hwchase17.
+@natolambert, @jxnlco and @hwchase17. A fourth searches 7 days of short CEO
+and technical-leader posts.
 
 The original product target was **370+ sources**. That is a catalog target:
 add more official feeds, WeChat bridges, and X handles as your needs grow. It
@@ -239,7 +249,7 @@ RSS titles and descriptions still flow and collection is not blocked.
 ```text
 News Sources
   RSS / Techmeme / Yahoo Finance / Digg / HN / Reddit / GitHub / OSS Insight
-  Polymarket / Telegram / YouTube (subtitles + comments) / arXiv / WeChat / X List + 30d search
+  Polymarket / Telegram / YouTube (subtitles + comments) / arXiv / WeChat / X List + 30d search + leader posts
         │
         ▼
 Stage 1: URL + content hash + SimHash + title Jaccard

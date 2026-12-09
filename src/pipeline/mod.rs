@@ -677,7 +677,7 @@ fn apply_brief_priority(brief: &mut crate::models::Brief, stories: &[Story]) {
 fn is_interview_story(story: &Story) -> bool {
     if matches!(
         story.category.to_ascii_lowercase().as_str(),
-        "interview" | "podcast" | "talk" | "technical-expert"
+        "interview" | "podcast" | "talk" | "technical-expert" | "leader-post"
     ) {
         return true;
     }
@@ -761,6 +761,7 @@ const LEADER_NAMES: &[&str] = &[
     "fei-fei",
     "satya",
     "nadella",
+    "satyanadella",
     "zuckerberg",
     "mario",
     "nawfal",
@@ -858,6 +859,12 @@ fn story_priority(story: &Story) -> Option<(f64, &'static str)> {
     }
     if category == "technical-expert" {
         return Some((90.0, "technical_expert"));
+    }
+    if category == "leader-post" || category == "leader" {
+        if story.score > 0.0 && story.score < 60.0 {
+            return None;
+        }
+        return Some((96.0, "leader_post"));
     }
     None
 }
@@ -1123,5 +1130,25 @@ mod tests {
         apply_story_priority(&mut expert_interview);
         assert_eq!(expert_interview.priority, 100.0);
         assert_eq!(expert_interview.priority_kind, "leader_interview");
+    }
+
+    #[test]
+    fn leader_x_posts_are_high_priority_but_below_interviews() {
+        let mut post = story_with_url("https://x.com/sama/status/1", 2);
+        post.title_en = "A new AI product direction".into();
+        post.category = "leader-post".into();
+        apply_story_priority(&mut post);
+        assert_eq!(post.priority, 96.0);
+        assert_eq!(post.priority_kind, "leader_post");
+
+        let mut low_signal = story_with_url("https://x.com/elonmusk/status/2", 2);
+        low_signal.title_en = "Cool".into();
+        low_signal.category = "leader-post".into();
+        low_signal.score = 48.0;
+        low_signal.priority = 96.0;
+        low_signal.priority_kind = "leader_post".into();
+        apply_story_priority(&mut low_signal);
+        assert_eq!(low_signal.priority, 0.0);
+        assert!(low_signal.priority_kind.is_empty());
     }
 }

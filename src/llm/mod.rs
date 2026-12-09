@@ -2112,6 +2112,7 @@ fn category_matches(story: &Story, title: &str) -> bool {
         "Companies & Capital" => {
             category.contains("capital")
                 || category.contains("company")
+                || category.contains("leader-post")
                 || contains_any(&text, &["funding", "acquire", "融资", "收购"])
         }
         "Community Pulse" => {

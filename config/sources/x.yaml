@@ -37,6 +37,7 @@ x_handles:
   - elonmusk
   - MarioNawfal
   - sundarpichai
+  - satyanadella
   - AndrewYNg
   - EMostaque
   - JeffDean
@@ -70,6 +71,24 @@ sources:
     category: social
     max_items: 40
     enabled: true
+  - id: x-ai-leaders-daily
+    kind: x
+    name: X AI CEOs & Leaders · 7d
+    url: https://x.com/search
+    tier: 2
+    lang: en
+    category: leader-post
+    max_items: 32
+    enabled: true
+    connector:
+      # Keep the leaders' short-form posts in a separate lane from long
+      # interviews. These are often early product signals, disagreements and
+      # first-hand context that never become a full interview or article.
+      mode: search
+      lookback_days: 7
+      min_likes: 10
+      max_scrolls: 8
+      query: "(AI OR LLM OR model OR agent OR compute OR GPU OR chip OR robot OR Grok OR code OR product OR research OR policy) (from:elonmusk OR from:sama OR from:sundarpichai OR from:satyanadella OR from:demishassabis OR from:AndrewYNg OR from:JeffDean OR from:karpathy OR from:ylecun OR from:drfeifei OR from:fchollet OR from:EMostaque)"
   - id: x-ai-technical-experts
     kind: x
     name: X AI Technical Experts · 14d
