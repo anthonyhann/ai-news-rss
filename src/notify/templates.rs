@@ -784,7 +784,11 @@ fn signals(brief: &Brief) -> Vec<&TopSignal> {
             }
         }
     }
-    out.sort_by(|a, b| b.score.total_cmp(&a.score));
+    out.sort_by(|a, b| {
+        b.priority
+            .total_cmp(&a.priority)
+            .then(b.score.total_cmp(&a.score))
+    });
     out
 }
 

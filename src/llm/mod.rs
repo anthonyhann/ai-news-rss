@@ -794,6 +794,8 @@ fn story_input(story: &Story) -> Value {
         "summary_zh": story.summary_zh,
         "summary_en": story.summary_en,
         "score": story.score,
+        "priority": story.priority,
+        "priority_kind": story.priority_kind,
         "category": story.category,
         "first_seen_at": story.first_seen_at,
         "last_seen_at": story.last_seen_at,
@@ -2081,6 +2083,8 @@ fn to_signal(story: &Story, _lang: &str) -> TopSignal {
         community: story.community.clone(),
         tags: story.tags.clone(),
         score: story.score,
+        priority: story.priority,
+        priority_kind: story.priority_kind.clone(),
         url: story
             .sources
             .first()
@@ -2469,6 +2473,7 @@ Editing rules:
 - executive_summary: five bullets max. Each bullet combines the event and its meaning for ordinary users in one sentence; do not start with a score or model benchmark.
 - Use plain section titles when evidence exists: 新模型和新工具 / New Models & Tools; 实用玩法 / Practical Uses; 行业与价格 / Industry & Pricing; 大家在聊什么 / What People Are Discussing.
 - Never use unexplained terms such as agent, inference, multimodal, benchmark, fine-tuning, SOTA or MoE.
+- If an input story has priority_kind `leader_interview` or `long_form_interview`, put it first in the relevant section and treat it as a primary signal; do not bury it under a generic news item.
 Every claim must be grounded in the input sources. Do not invent links or numbers. If a section has no evidence, omit it."#;
 
 const BRIEF_USER: &str = "Write the requested language edition for ordinary AI users. Simplify the analysis, explain jargon, and make each item useful today. Preserve source URLs.";

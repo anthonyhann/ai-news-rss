@@ -138,6 +138,7 @@ impl Pipeline {
                         story.title_en =
                             item.title_en.clone().unwrap_or_else(|| item.title.clone());
                     }
+                    apply_story_priority(&mut story);
                     self.store.insert_story(&story).await?;
                 }
                 self.store
@@ -146,6 +147,7 @@ impl Pipeline {
             } else {
                 let mut story = new_story(item, &source_name, tier);
                 fill_story_from_sources(&mut story);
+                apply_story_priority(&mut story);
                 new_stories.push(story.clone());
                 self.store.insert_story(&story).await?;
                 self.store.link_item(&story.id, &item.id, 1.0, true).await?;
@@ -256,7 +258,7 @@ impl Pipeline {
             self.refresh_deals(fixtures).await?;
             let top = self
                 .store
-                .recent_stories(40, self.cfg.pipeline.digest_score)
+                .recent_brief_stories(40, self.cfg.pipeline.digest_score, 80.0)
                 .await?;
             let action_plan = self.plan_actions_or_fallback(&date, &top).await?;
             self.store.save_action_plan(&date, &action_plan).await?;
@@ -287,6 +289,7 @@ impl Pipeline {
                 brief.taste_memo = taste_memo.clone();
                 brief.agenda_pack = agenda_pack.clone();
                 brief.opportunity_pack = opportunity_pack.clone();
+                apply_brief_priority(&mut brief, &top);
                 sync_brief_markdown(&mut brief);
                 self.store.save_brief(&brief).await?;
                 self.write_brief_public(&brief)?;
@@ -311,7 +314,7 @@ impl Pipeline {
         let previous = self.store.last_run().await?.unwrap_or_default();
         let top = self
             .store
-            .recent_stories(40, self.cfg.pipeline.digest_score)
+            .recent_brief_stories(40, self.cfg.pipeline.digest_score, 80.0)
             .await?;
         let action_plan = self.plan_actions_or_fallback(&date, &top).await?;
         self.store.save_action_plan(&date, &action_plan).await?;
@@ -350,6 +353,7 @@ impl Pipeline {
             brief.taste_memo = taste_memo.clone();
             brief.agenda_pack = agenda_pack.clone();
             brief.opportunity_pack = opportunity_pack.clone();
+            apply_brief_priority(&mut brief, &top);
             sync_brief_markdown(&mut brief);
             self.store.save_brief(&brief).await?;
             self.write_brief_public(&brief)?;
@@ -639,6 +643,37 @@ fn fill_story_from_sources(story: &mut Story) {
     }
 }
 
+fn apply_brief_priority(brief: &mut crate::models::Brief, stories: &[Story]) {
+    let priorities: HashMap<&str, &Story> = stories
+        .iter()
+        .map(|story| (story.id.as_str(), story))
+        .collect();
+    let apply = |item: &mut crate::models::TopSignal| {
+        if let Some(story) = priorities.get(item.story_id.as_str()) {
+            item.priority = story.priority;
+            item.priority_kind = story.priority_kind.clone();
+        }
+    };
+    for item in &mut brief.top_signals {
+        apply(item);
+    }
+    for section in &mut brief.sections {
+        for item in &mut section.items {
+            apply(item);
+        }
+        section.items.sort_by(|a, b| {
+            b.priority
+                .total_cmp(&a.priority)
+                .then(b.score.total_cmp(&a.score))
+        });
+    }
+    brief.top_signals.sort_by(|a, b| {
+        b.priority
+            .total_cmp(&a.priority)
+            .then(b.score.total_cmp(&a.score))
+    });
+}
+
 fn is_interview_story(story: &Story) -> bool {
     if matches!(
         story.category.to_ascii_lowercase().as_str(),
@@ -708,6 +743,99 @@ fn is_cross_check_story(story: &Story) -> bool {
     })
 }
 
+const LEADER_NAMES: &[&str] = &[
+    "elon",
+    "musk",
+    "马斯克",
+    "altman",
+    "奥特曼",
+    "dario",
+    "amodei",
+    "demis",
+    "hassabis",
+    "jensen",
+    "huang",
+    "黄仁勋",
+    "karpathy",
+    "李飞飞",
+    "fei-fei",
+    "satya",
+    "nadella",
+    "zuckerberg",
+    "mario",
+    "nawfal",
+    "ilya",
+    "sutskever",
+    "yann",
+    "lecun",
+    "andrew ng",
+    "吴恩达",
+];
+
+const INTERVIEW_SOURCE_NAMES: &[&str] = &[
+    "lex fridman",
+    "dwarkesh",
+    "latent space",
+    "no priors",
+    "a16z",
+    "y combinator",
+    "20vc",
+    "all-in",
+    "all in",
+    "bg2",
+    "acquired",
+    "interview",
+    "podcast",
+    "访谈",
+    "播客",
+];
+
+fn story_priority(story: &Story) -> Option<(f64, &'static str)> {
+    let category = story.category.to_ascii_lowercase();
+    let text = format!(
+        "{} {} {} {}",
+        story.title_zh, story.title_en, story.summary_zh, story.summary_en
+    )
+    .to_ascii_lowercase();
+    let source_text = story
+        .sources
+        .iter()
+        .map(|source| format!("{} {}", source.source_name, source.author))
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_ascii_lowercase();
+    let is_interview = category == "interview"
+        || category == "podcast"
+        || INTERVIEW_SOURCE_NAMES
+            .iter()
+            .any(|name| source_text.contains(name));
+    if !is_interview {
+        return None;
+    }
+    let has_leader = LEADER_NAMES
+        .iter()
+        .any(|name| text.contains(name) || source_text.contains(name));
+    if has_leader {
+        Some((100.0, "leader_interview"))
+    } else if INTERVIEW_SOURCE_NAMES
+        .iter()
+        .any(|name| source_text.contains(name))
+    {
+        Some((92.0, "long_form_interview"))
+    } else {
+        Some((82.0, "interview"))
+    }
+}
+
+fn apply_story_priority(story: &mut Story) {
+    if let Some((priority, kind)) = story_priority(story) {
+        if priority >= story.priority {
+            story.priority = priority;
+            story.priority_kind = kind.into();
+        }
+    }
+}
+
 fn fill_story_from_score(story: &mut Story, score: &Score) {
     story.score = score.total;
     story.confidence = score.confidence;
@@ -755,6 +883,7 @@ fn fill_story_from_score(story: &mut Story, score: &Score) {
     if story.summary_en.is_empty() {
         story.summary_en = story.title_en.clone();
     }
+    apply_story_priority(story);
     story.status = "scored".into();
 }
 
@@ -906,5 +1035,24 @@ mod tests {
         let mut score = high_score();
         apply_score_caps(&story, &mut score, &AppConfig::default());
         assert!(score.total <= 50.0);
+    }
+
+    #[test]
+    fn leader_interviews_receive_highest_editorial_priority() {
+        let mut leader = story_with_url("https://youtube.com/watch?v=1", 2);
+        leader.title_zh = "Elon Musk 长访谈：AI、算力与未来".into();
+        leader.title_en = "Elon Musk long interview: AI and compute".into();
+        leader.category = "interview".into();
+        apply_story_priority(&mut leader);
+        assert_eq!(leader.priority, 100.0);
+        assert_eq!(leader.priority_kind, "leader_interview");
+
+        let mut ordinary = story_with_url("https://youtube.com/watch?v=2", 2);
+        ordinary.title_zh = "一期普通 AI 访谈".into();
+        ordinary.title_en = "A general AI interview".into();
+        ordinary.category = "interview".into();
+        apply_story_priority(&mut ordinary);
+        assert_eq!(ordinary.priority, 82.0);
+        assert_eq!(ordinary.priority_kind, "interview");
     }
 }

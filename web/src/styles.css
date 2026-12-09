@@ -862,6 +862,18 @@ a:hover {
   letter-spacing: -0.02em;
 }
 
+.priority-tag {
+  padding: 4px 8px;
+  border: 1px solid color-mix(in srgb, var(--terracotta) 30%, var(--line));
+  border-radius: 999px;
+  background: var(--surface-peach);
+  color: var(--terracotta-deep);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
 .score-chip.hot {
   background: var(--surface-peach);
   color: var(--hot);

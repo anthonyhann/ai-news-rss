@@ -281,6 +281,10 @@ pub struct Story {
     #[serde(default)]
     pub score: f64,
     #[serde(default)]
+    pub priority: f64,
+    #[serde(default)]
+    pub priority_kind: String,
+    #[serde(default)]
     pub breakdown: ScoreBreakdown,
     #[serde(default)]
     pub confidence: f64,
@@ -332,6 +336,10 @@ pub struct TopSignal {
     #[serde(default)]
     pub tags: Vec<String>,
     pub score: f64,
+    #[serde(default)]
+    pub priority: f64,
+    #[serde(default)]
+    pub priority_kind: String,
     pub url: String,
     #[serde(default)]
     pub sources: Vec<StorySource>,

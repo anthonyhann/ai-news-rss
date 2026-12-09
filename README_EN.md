@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.6.1-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.6.2-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -23,6 +23,15 @@ traceable path back to the original source.
 > which covers secrets, sources, verification, and troubleshooting in order.
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
+
+## What's New in 0.6.2: Interview Priority
+
+- **Leader interviews first**: first-party CEO/tech-leader long interviews get `priority=100`, recognised long-form interview sources get `92`, and general interviews get `82`. `score` remains a fact/editorial-quality measure; it no longer carries the ordering responsibility.
+- **Priority through the whole pipeline**: the dashboard feed, brief candidates, brief sections, notifications and theme radar sort by priority first and score second. A strong interview can enter the brief even with a slightly lower score.
+- **Visible labels**: “CEO / leader interview” and “Long interview” labels prevent ordinary X posts from being mistaken for first-party long-form conversations.
+- **Coverage**: Elon Musk, Sam Altman, Dario Amodei, Demis Hassabis, Jensen Huang, Andrej Karpathy, Satya Nadella, Mario Nawfal and others, plus Lex Fridman, Dwarkesh, No Priors, Latent Space, All-In and 20VC sources.
+
+Git tag: `v0.6.2`.
 
 ## What's Fixed in 0.6.1
 

@@ -116,7 +116,7 @@ function App() {
         const text = `${story.title_zh} ${story.title_en} ${story.summary_zh} ${story.summary_en} ${(story.tags ?? []).join(" ")}`.toLowerCase();
         return text.includes(q);
       })
-      .sort((a, b) => b.score - a.score);
+      .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || b.score - a.score);
   }, [feed, query, minScore]);
 
   const top = items[0];
@@ -386,6 +386,9 @@ function Today(props: {
             <div className="top-signal">
               <div className="top-signal-meta">
                 <span className="score-chip">{top.score.toFixed(0)}</span>
+                {(top.priority ?? 0) >= 80 && (
+                  <span className="priority-tag">{priorityKindLabel(top.priority_kind, t)}</span>
+                )}
                 <span>{top.sources?.[0]?.source_name ?? "Po"}</span>
                 <span className="soft-dot" />
                 <span>{timeAgo(top.last_seen_at, lang)}</span>
@@ -525,6 +528,9 @@ function StoryCard(props: {
       <div className="signal-body">
         <div className="signal-topline">
           <span className={`score-chip ${warm}`}>{story.score.toFixed(0)}</span>
+          {(story.priority ?? 0) >= 80 && (
+            <span className="priority-tag">{priorityKindLabel(story.priority_kind, t)}</span>
+          )}
           <span>{story.sources?.[0]?.source_name ?? "Po source"}</span>
           <span className="soft-dot" />
           <span>{timeAgo(story.last_seen_at, lang)}</span>
@@ -560,6 +566,17 @@ function StoryCard(props: {
       </div>
     </article>
   );
+}
+
+function priorityKindLabel(kind: string | undefined, t: (zh: string, en: string) => string) {
+  switch (kind) {
+    case "leader_interview":
+      return t("CEO/领袖长访谈", "CEO / leader interview");
+    case "long_form_interview":
+      return t("长访谈", "Long interview");
+    default:
+      return t("一线访谈", "First-party");
+  }
 }
 
 function ActionCard({ feed, lang, t }: { feed: FeedPayload; lang: Lang; t: (zh: string, en: string) => string }) {

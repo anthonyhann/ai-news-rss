@@ -29,6 +29,8 @@ export interface Story {
   community?: string;
   tags?: string[];
   score: number;
+  priority?: number;
+  priority_kind?: string;
   breakdown?: Record<string, number>;
   confidence?: number;
   status?: string;
@@ -289,6 +291,8 @@ export interface Brief {
       community: string;
       tags: string[];
       score: number;
+      priority?: number;
+      priority_kind?: string;
       url: string;
       sources: StorySource[];
     }>;

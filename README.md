@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.6.1-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.6.2-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -15,6 +15,15 @@ Po Radar 是一个自托管的 AI 情报台，由原创陪伴角色 **Po** 担�
 > 第一次部署建议直接阅读 [配置 SOP](#配置-sop)，按顺序完成密钥、信源、验收和排障。
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
+
+## 0.6.2 访谈优先级
+
+- **一线访谈置顶**：CEO/技术领袖长访谈获得 `priority=100`，认可长访谈源为 `92`，普通访谈为 `82`；`score` 继续表示事实与编辑质量，不再被迫承担“谁先出现”的职责。
+- **排序贯穿全链路**：首页信息流、每日简报候选、简报表单、通知和主题雷达都先按 `priority` 排序，再看分数；优质访谈即使分数略低，也会进入简报候选。
+- **可识别标签**：网页和简报显示“CEO/领袖长访谈”“长访谈”等标签，避免把普通 X 动态误判成一手长访谈。
+- **覆盖对象**：Elon Musk、Sam Altman、Dario Amodei、Demis Hassabis、Jensen Huang、Andrej Karpathy、Satya Nadella、Mario Nawfal 等领袖，以及 Lex Fridman、Dwarkesh、No Priors、Latent Space、All-In、20VC 等长访谈源。
+
+对应 Git tag：`v0.6.2`。
 
 ## 0.6.1 稳定性修复
 

@@ -272,7 +272,8 @@ impl Store {
     pub async fn recent_stories(&self, limit: usize, min_score: f64) -> Result<Vec<Story>> {
         let rows = sqlx::query(
             r#"SELECT payload_json FROM stories WHERE score >= ?1
-               ORDER BY score DESC, last_seen_at DESC LIMIT ?2"#,
+               ORDER BY COALESCE(json_extract(payload_json, '$.priority'), 0) DESC,
+                        score DESC, last_seen_at DESC LIMIT ?2"#,
         )
         .bind(min_score)
         .bind(limit as i64)
@@ -295,9 +296,39 @@ impl Store {
         let rows = sqlx::query(
             r#"SELECT payload_json FROM stories
                WHERE last_seen_at >= ?1
-               ORDER BY score DESC, last_seen_at DESC LIMIT ?2"#,
+               ORDER BY COALESCE(json_extract(payload_json, '$.priority'), 0) DESC,
+                        score DESC, last_seen_at DESC LIMIT ?2"#,
         )
         .bind(cutoff.to_rfc3339())
+        .bind(limit as i64)
+        .fetch_all(&self.pool)
+        .await?;
+        let mut stories = Vec::new();
+        for row in rows {
+            let json: String = row.get("payload_json");
+            if let Ok(story) = serde_json::from_str::<Story>(&json) {
+                if story.status != "merged" {
+                    stories.push(story);
+                }
+            }
+        }
+        Ok(stories)
+    }
+
+    pub async fn recent_brief_stories(
+        &self,
+        limit: usize,
+        min_score: f64,
+        min_priority: f64,
+    ) -> Result<Vec<Story>> {
+        let rows = sqlx::query(
+            r#"SELECT payload_json FROM stories
+               WHERE score >= ?1 OR COALESCE(json_extract(payload_json, '$.priority'), 0) >= ?2
+               ORDER BY COALESCE(json_extract(payload_json, '$.priority'), 0) DESC,
+                        score DESC, last_seen_at DESC LIMIT ?3"#,
+        )
+        .bind(min_score)
+        .bind(min_priority)
         .bind(limit as i64)
         .fetch_all(&self.pool)
         .await?;
@@ -370,6 +401,10 @@ impl Store {
         primary.last_seen_at = primary.last_seen_at.max(secondary.last_seen_at);
         primary.version = primary.version.max(secondary.version) + 1;
         primary.score = primary.score.max(secondary.score);
+        primary.priority = primary.priority.max(secondary.priority);
+        if primary.priority_kind.is_empty() {
+            primary.priority_kind = secondary.priority_kind.clone();
+        }
         primary.confidence = primary.confidence.max(secondary.confidence);
         if primary.title_zh.is_empty() {
             primary.title_zh = secondary.title_zh.clone();
