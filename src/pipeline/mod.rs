@@ -804,11 +804,7 @@ fn story_priority(story: &Story) -> Option<(f64, &'static str)> {
         .collect::<Vec<_>>()
         .join(" ")
         .to_ascii_lowercase();
-    let is_interview = category == "interview"
-        || category == "podcast"
-        || INTERVIEW_SOURCE_NAMES
-            .iter()
-            .any(|name| source_text.contains(name));
+    let is_interview = category == "interview" || category == "podcast";
     if !is_interview {
         return None;
     }
@@ -828,10 +824,16 @@ fn story_priority(story: &Story) -> Option<(f64, &'static str)> {
 }
 
 fn apply_story_priority(story: &mut Story) {
-    if let Some((priority, kind)) = story_priority(story) {
-        if priority >= story.priority {
-            story.priority = priority;
-            story.priority_kind = kind.into();
+    match story_priority(story) {
+        Some((priority, kind)) => {
+            if priority >= story.priority {
+                story.priority = priority;
+                story.priority_kind = kind.into();
+            }
+        }
+        None => {
+            story.priority = 0.0;
+            story.priority_kind.clear();
         }
     }
 }
@@ -1054,5 +1056,16 @@ mod tests {
         apply_story_priority(&mut ordinary);
         assert_eq!(ordinary.priority, 82.0);
         assert_eq!(ordinary.priority_kind, "interview");
+
+        let mut newsletter = story_with_url("https://latent.space/podcast-note", 2);
+        newsletter.title_zh = "Latent Space 的 Newsletter 摘要".into();
+        newsletter.title_en = "A Latent Space newsletter digest".into();
+        newsletter.sources[0].source_name = "Latent Space".into();
+        newsletter.category = "newsletter".into();
+        newsletter.priority = 92.0;
+        newsletter.priority_kind = "long_form_interview".into();
+        apply_story_priority(&mut newsletter);
+        assert_eq!(newsletter.priority, 0.0);
+        assert!(newsletter.priority_kind.is_empty());
     }
 }
