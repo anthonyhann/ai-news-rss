@@ -574,6 +574,8 @@ function priorityKindLabel(kind: string | undefined, t: (zh: string, en: string)
       return t("CEO/领袖长访谈", "CEO / leader interview");
     case "long_form_interview":
       return t("长访谈", "Long interview");
+    case "technical_expert":
+      return t("技术专家", "Technical expert");
     default:
       return t("一线访谈", "First-party");
   }

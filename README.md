@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.6.2-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.6.3-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -15,6 +15,14 @@ Po Radar 是一个自托管的 AI 情报台，由原创陪伴角色 **Po** 担�
 > 第一次部署建议直接阅读 [配置 SOP](#配置-sop)，按顺序完成密钥、信源、验收和排障。
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
+
+## 0.6.3 技术专家观察名单
+
+- **新增技术专家重点观测**：加入“土豆姐”Lauren Tan（@poteto）、Jim Fan、Jason Wei、Tri Dao、Soumith Chintala、Chris Lattner、Nathan Lambert、Jason Liu、Harrison Chase 等 18 位一线技术专家。
+- **独立采集源**：新增 `x-ai-technical-experts`，用 14 天窗口和 `min_likes` 过滤，直接从专家本人账号搜集工程实践、论文解读、Agent/推理/训练经验，不依赖媒体转述。
+- **清晰分级**：专家直接技术帖为 `priority=90`，标记为“技术专家”；他们参与的 CEO/技术领袖长访谈仍按 `priority=100` 处理，并在网页、简报和通知中前置。
+
+对应 Git tag：`v0.6.3`。
 
 ## 0.6.2 访谈优先级
 
@@ -112,7 +120,7 @@ AI 信息散落在实验室博客、X、YouTube、Reddit、Hacker News、GitHub�
 
 | 模块 | 已实现 |
 |---|---|
-| 信源 | RSS/Atom、Techmeme、Yahoo Finance/Digg（Google News 索引）、Hacker News、Reddit、GitHub Releases、OSS Insight、Telegram、YouTube（字幕+评论）、arXiv、Polymarket、微信公众号 RSS 桥、X List + 30 天领袖搜索；TikTok/Instagram 可选 RSS Bridge |
+| 信源 | RSS/Atom、Techmeme、Yahoo Finance/Digg（Google News 索引）、Hacker News、Reddit、GitHub Releases、OSS Insight、Telegram、YouTube（字幕+评论）、arXiv、Polymarket、微信公众号 RSS 桥、X List + 30 天领袖搜索 + 技术专家搜索；TikTok/Instagram 可选 RSS Bridge |
 | 去重 | 规范化 URL、SHA-256 内容哈希、SimHash 分桶、标题 Jaccard、模型事件合并 |
 | 评分 | 0–100 编辑评分，含非 AI、传言、无原文链接、过期内容的硬上限 |
 | 简报 | 面向普通 AI 用户的中英双语解读 + 每日创作板：发生了什么、跟你有什么关系、今天可以怎么用；每个选题附钩子、独特角度、适合形式、可引用素材和反方提醒 |
@@ -149,7 +157,7 @@ AI 信息散落在实验室博客、X、YouTube、Reddit、Hacker News、GitHub�
 
 ## 信源覆盖
 
-种子目录包含 **129 个逻辑信源**：
+种子目录包含 **130 个逻辑信源**：
 
 - 67 个 RSS/Atom：AI 实验室、公司、研究者、开发者工具、媒体，以及 Techmeme、Yahoo Finance/Digg 的 Google News 检索入口。
 - 20 个微信公众号 RSS 桥接源。
@@ -158,11 +166,11 @@ AI 信息散落在实验室博客、X、YouTube、Reddit、Hacker News、GitHub�
 - 2 个公开 Telegram 频道。
 - 3 个 GitHub Release feed。
 - Hacker News、OSS Insight、Polymarket AI 市场、arXiv cs.AI / cs.LG / cs.CL。
-- 2 个 X 连接器：XBuilder List + 30 天领袖访谈搜索。
+- 3 个 X 连接器：XBuilder List + 30 天领袖访谈搜索 + 14 天技术专家搜索。
 - 2 个可选 TikTok/Instagram RSS Bridge（默认关闭，需自建桥接）。
 - 另有 25 个官方羊毛目录：云免费额度、学生计划、AI API 免费层、向量数据库免费层和开源许可。
 
-X 的 List 连接器抓取的是一个 List，而不是一个账号一个请求。把目标 AI Builder 的 handles 放在 `config/sources/x.yaml`，将 `X_LIST_URL` 指向你创建的 X List 即可。一个 List 可以放入 300+ 个账号，但仍然只消耗一次浏览器采集。另一个连接器使用 X 搜索的 30 天 `since:` 窗口，专门寻找 CEO/技术领袖的长访谈与对话。
+X 的 List 连接器抓取的是一个 List，而不是一个账号一个请求。把目标 AI Builder 的 handles 放在 `config/sources/x.yaml`，将 `X_LIST_URL` 指向你创建的 X List 即可。一个 List 可以放入 300+ 个账号，但仍然只消耗一次浏览器采集。第二个连接器使用 X 搜索的 30 天 `since:` 窗口寻找 CEO/技术领袖的长访谈与对话；第三个连接器使用 14 天窗口重点观测 18 位一线技术专家，包括 @poteto、@DrJimFan、@_jasonwei、@tri_dao、@soumithchintala、@clattner_llvm、@natolambert、@jxnlco、@hwchase17 等。
 
 原产品目标是 **370+ 信源**。这是一个目录目标：随着需要增加更多官方 feed、微信桥和 X handles。它不代表每两小时真的发起 370 个独立网络请求。
 

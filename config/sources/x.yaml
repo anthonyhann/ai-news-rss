@@ -41,6 +41,24 @@ x_handles:
   - EMostaque
   - JeffDean
   - grok
+  - poteto
+  - DrJimFan
+  - _jasonwei
+  - tri_dao
+  - soumithchintala
+  - clattner_llvm
+  - natolambert
+  - jxnlco
+  - hwchase17
+  - jerryjliu0
+  - omarsar0
+  - _akhaliq
+  - philschmid
+  - osanseviero
+  - cwolferesearch
+  - arankomatsuzaki
+  - giffmana
+  - sarahookr
 
 sources:
   - id: x-ai-builders
@@ -52,6 +70,24 @@ sources:
     category: social
     max_items: 40
     enabled: true
+  - id: x-ai-technical-experts
+    kind: x
+    name: X AI Technical Experts · 14d
+    url: https://x.com/search
+    tier: 2
+    lang: en
+    category: technical-expert
+    max_items: 24
+    enabled: true
+    connector:
+      # A focused watchlist of hands-on AI engineers and researchers. They are
+      # collected separately from the CEO/leader interview search so their
+      # implementation notes do not get buried by launch news or media posts.
+      mode: search
+      lookback_days: 14
+      min_likes: 10
+      max_scrolls: 8
+      query: "(AI OR LLM OR model OR agent OR inference OR training OR eval OR GPU OR code OR coding OR software OR engineering OR tool OR research OR interview OR podcast) (from:poteto OR from:DrJimFan OR from:_jasonwei OR from:tri_dao OR from:soumithchintala OR from:clattner_llvm OR from:natolambert OR from:jxnlco OR from:hwchase17 OR from:jerryjliu0 OR from:omarsar0 OR from:_akhaliq OR from:philschmid OR from:osanseviero OR from:cwolferesearch OR from:arankomatsuzaki OR from:giffmana OR from:sarahookr)"
   - id: x-ai-leaders-interviews-30d
     kind: x
     name: X AI Leaders Interviews · Grok 30d

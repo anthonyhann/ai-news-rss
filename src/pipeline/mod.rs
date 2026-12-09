@@ -677,7 +677,7 @@ fn apply_brief_priority(brief: &mut crate::models::Brief, stories: &[Story]) {
 fn is_interview_story(story: &Story) -> bool {
     if matches!(
         story.category.to_ascii_lowercase().as_str(),
-        "interview" | "podcast" | "talk"
+        "interview" | "podcast" | "talk" | "technical-expert"
     ) {
         return true;
     }
@@ -770,6 +770,42 @@ const LEADER_NAMES: &[&str] = &[
     "lecun",
     "andrew ng",
     "吴恩达",
+    "poteto",
+    "lauren tan",
+    "土豆姐",
+    "drjimfan",
+    "jim fan",
+    "_jasonwei",
+    "jason wei",
+    "tri_dao",
+    "tri dao",
+    "soumithchintala",
+    "soumith chintala",
+    "clattner_llvm",
+    "chris lattner",
+    "natolambert",
+    "nathan lambert",
+    "jxnlco",
+    "jason liu",
+    "hwchase17",
+    "harrison chase",
+    "jerryjliu0",
+    "jerry liu",
+    "omarsar0",
+    "elvis saravia",
+    "_akhaliq",
+    "philschmid",
+    "phil schmid",
+    "osanseviero",
+    "omar sanseviero",
+    "cwolferesearch",
+    "cameron wolfe",
+    "arankomatsuzaki",
+    "aran komatsuzaki",
+    "giffmana",
+    "lucas beyer",
+    "sarahookr",
+    "sara hooker",
 ];
 
 const INTERVIEW_SOURCE_NAMES: &[&str] = &[
@@ -805,22 +841,25 @@ fn story_priority(story: &Story) -> Option<(f64, &'static str)> {
         .join(" ")
         .to_ascii_lowercase();
     let is_interview = category == "interview" || category == "podcast";
-    if !is_interview {
-        return None;
-    }
     let has_leader = LEADER_NAMES
         .iter()
         .any(|name| text.contains(name) || source_text.contains(name));
-    if has_leader {
-        Some((100.0, "leader_interview"))
-    } else if INTERVIEW_SOURCE_NAMES
-        .iter()
-        .any(|name| source_text.contains(name))
-    {
-        Some((92.0, "long_form_interview"))
-    } else {
-        Some((82.0, "interview"))
+    if is_interview {
+        if has_leader {
+            return Some((100.0, "leader_interview"));
+        }
+        if INTERVIEW_SOURCE_NAMES
+            .iter()
+            .any(|name| source_text.contains(name))
+        {
+            return Some((92.0, "long_form_interview"));
+        }
+        return Some((82.0, "interview"));
     }
+    if category == "technical-expert" {
+        return Some((90.0, "technical_expert"));
+    }
+    None
 }
 
 fn apply_story_priority(story: &mut Story) {
@@ -1067,5 +1106,22 @@ mod tests {
         apply_story_priority(&mut newsletter);
         assert_eq!(newsletter.priority, 0.0);
         assert!(newsletter.priority_kind.is_empty());
+    }
+
+    #[test]
+    fn technical_experts_are_watch_priority_and_their_interviews_are_top() {
+        let mut expert_post = story_with_url("https://x.com/poteto/status/1", 2);
+        expert_post.title_en = "How we are building Grok Bot".into();
+        expert_post.category = "technical-expert".into();
+        apply_story_priority(&mut expert_post);
+        assert_eq!(expert_post.priority, 90.0);
+        assert_eq!(expert_post.priority_kind, "technical_expert");
+
+        let mut expert_interview = story_with_url("https://youtube.com/watch?v=3", 2);
+        expert_interview.title_zh = "土豆姐谈 AI Agent 工程".into();
+        expert_interview.category = "interview".into();
+        apply_story_priority(&mut expert_interview);
+        assert_eq!(expert_interview.priority, 100.0);
+        assert_eq!(expert_interview.priority_kind, "leader_interview");
     }
 }

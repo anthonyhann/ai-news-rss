@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.6.2-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.6.3-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -23,6 +23,14 @@ traceable path back to the original source.
 > which covers secrets, sources, verification, and troubleshooting in order.
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
+
+## What's New in 0.6.3: Technical-expert Watchlist
+
+- **Technical-expert watchlist**: adds 18 hands-on technical experts including Lauren “Potato” Tan (@poteto), Jim Fan, Jason Wei, Tri Dao, Soumith Chintala, Chris Lattner, Nathan Lambert, Jason Liu and Harrison Chase.
+- **Dedicated collector**: a new `x-ai-technical-experts` source searches their own posts over a 14-day window with a like threshold, so engineering notes, paper reads and Agent/inference/training lessons are not buried by media summaries.
+- **Clear ranking**: direct expert posts get `priority=90` and the “Technical expert” label; their CEO/tech-leader interviews still receive `priority=100` and lead the dashboard, brief and notifications.
+
+Git tag: `v0.6.3`.
 
 ## What's New in 0.6.2: Interview Priority
 
@@ -138,7 +146,7 @@ GitHub, Telegram, WeChat RSS bridges, and newsletters. Most aggregators stop at
 
 | Area | What is included |
 |---|---|
-| Sources | RSS/Atom, Techmeme, Yahoo Finance/Digg through Google News, Hacker News, Reddit, GitHub Releases, OSS Insight, Telegram, YouTube with transcripts/comments, arXiv, Polymarket, WeChat RSS bridges, X Lists + 30-day leader search; optional TikTok/Instagram RSS bridges |
+| Sources | RSS/Atom, Techmeme, Yahoo Finance/Digg through Google News, Hacker News, Reddit, GitHub Releases, OSS Insight, Telegram, YouTube with transcripts/comments, arXiv, Polymarket, WeChat RSS bridges, X Lists + 30-day leader search + technical-expert search; optional TikTok/Instagram RSS bridges |
 | Deduplication | canonical URLs, SHA-256 content hashes, SimHash buckets, title Jaccard, model event merge |
 | Scoring | 0–100 editorial rubric with hard caps for non-AI, rumors, missing links, and stale content |
 | Briefs | Plain-language Chinese and English editions plus a creator board: each idea includes a hook, distinct angle, format, evidence and counterpoint |
@@ -190,7 +198,7 @@ app or a push.
 
 ## Source Coverage
 
-The seed catalog contains **129 logical sources**:
+The seed catalog contains **130 logical sources**:
 
 - 67 RSS/Atom feeds: AI labs, companies, researchers, developer tools, media, plus Techmeme and Yahoo Finance/Digg through Google News.
 - 20 WeChat RSS-bridge feeds.
@@ -199,15 +207,18 @@ The seed catalog contains **129 logical sources**:
 - 2 public Telegram channels.
 - 3 GitHub release feeds.
 - Hacker News, OSS Insight, Polymarket AI markets and arXiv cs.AI / cs.LG / cs.CL.
-- Two X connectors: the builder List and a 30-day leader-interview search.
+- Three X connectors: the builder List, a 30-day leader-interview search and a 14-day technical-expert search.
 - Two optional TikTok/Instagram RSS-bridge feeds, disabled until bridge URLs are configured.
 - Separately, 25 official deal sources: cloud free tiers, student programmes, AI API free tiers, vector-database free tiers and open-source licences.
-- Hacker News, OSS Insight, arXiv, Polymarket, and two X connectors: a builder List and a 30-day leader-interview search.
+- Hacker News, OSS Insight, arXiv, Polymarket, and three X connectors: a builder List, a 30-day leader-interview search and a 14-day technical-expert search.
 
 The X connector is one List, not one request per account. Put the builder
 handles in `config/sources/x.yaml` and set `X_LIST_URL` to the List you create.
 A List can contain 300+ accounts while still being collected as one browser
-run.
+run. A second search connector covers 30-day leader interviews; a third
+searches 14 days of hands-on posts from 18 technical experts including
+@poteto, @DrJimFan, @_jasonwei, @tri_dao, @soumithchintala, @clattner_llvm,
+@natolambert, @jxnlco and @hwchase17.
 
 The original product target was **370+ sources**. That is a catalog target:
 add more official feeds, WeChat bridges, and X handles as your needs grow. It

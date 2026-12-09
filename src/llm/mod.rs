@@ -2106,6 +2106,7 @@ fn category_matches(story: &Story, title: &str) -> bool {
         "Research & Open Source" => {
             category.contains("research")
                 || category.contains("open")
+                || category.contains("technical-expert")
                 || contains_any(&text, &["paper", "github", "open source", "论文", "开源"])
         }
         "Companies & Capital" => {
