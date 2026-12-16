@@ -357,5 +357,6 @@ export interface RadarPayload {
   window_days: number;
   total_collected: number;
   top_candidates: RadarCandidate[];
+  video_candidates?: RadarCandidate[];
   entity_heat: RadarEntityHeat[];
 }

@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.7.0-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.7.1-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -24,11 +24,18 @@ traceable path back to the original source.
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
 
+## What's Fixed in 0.7.1: Clip Candidate Coverage
+
+- **Separate video candidates**: `daily_signals.json` now carries `video_candidates`, so the cloud worker still gets high-signal YouTube videos when the top topics are all blogs or news.
+- **No duplicate downloads**: a video already included in the morning brief is not emitted twice; clip status is recorded in `storyboard.json`, and a failed video does not block the brief.
+
+Git tag: `v0.7.1`.
+
 ## What's New in 0.7.0: All-Actions Resonance Radar and Media Desk
 
 - **Single cloud engine**: collection, scoring, cross-platform resonance, morning brief media prep, storyboard generation and artifact upload all run in GitHub Actions. A local Mac is optional for debugging.
 - **Cross-platform resonance**: `radar/config_sources.yaml` defines OpenAI, Anthropic, Google DeepMind, Nvidia, xAI, DeepSeek, Qwen, Agents, AI Coding, Inference and other entities. An entity appearing across X, Reddit, Hacker News, GitHub, YouTube, Research, News and Polymarket gets a resonance bonus.
-- **Daily `daily_signals.json`**: `ainews radar` and every `export` produce daily_signals.json with S/A/B/C tiers, final viral score, editorial score, priority, resonance tags, sources and a YouTube URL when available.
+- **Daily `daily_signals.json`**: `ainews radar` and every `export` produce daily_signals.json with S/A/B/C tiers, final viral score, editorial score, priority, resonance tags, sources and a YouTube URL when available; a separate `video_candidates` list keeps YouTube clips available even when the top topics are articles.
 - **Dashboard page**: the new “Signal Radar” page (`#/radar`) filters by S/A/B/C and shows entities in resonance plus top topics.
 - **Cloud media artifacts**: `.github/workflows/radar.yml` runs at 05:30 Asia/Shanghai, restores state, runs `ainews radar`, uses `media_worker/sync_and_fetch_media.py` with yt-dlp to inspect comments and high-like timestamps, downloads 12-second clips, and uploads a 30-day artifact.
 - **Boundaries of all-Actions mode**: standard hosted runners have no GPU, so digital-human or Remotion-grade production still needs an external renderer or self-hosted runner. yt-dlp may be blocked by YouTube login/IP rules; per-video errors are recorded while the brief and storyboard still finish.

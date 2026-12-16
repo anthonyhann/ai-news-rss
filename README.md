@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.7.0-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.7.1-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -16,11 +16,18 @@ Po Radar 是一个自托管的 AI 情报台，由原创陪伴角色 **Po** 担�
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
 
+## 0.7.1 云端切片候选修复
+
+- **独立视频候选**：`daily_signals.json` 增加 `video_candidates`，当 Top 选题全是博客/新闻时，云端 worker 仍能拿到高信号 YouTube 视频并按高赞评论时间戳切片。
+- **未重复下载**：同一条视频若已进入早报，不再重复生成单独候选；切片状态会写入 `storyboard.json`，失败也会记录原因而不阻断整份早报。
+
+对应 Git tag：`v0.7.1`。
+
 ## 0.7.0 全 GitHub Actions 共振雷达与媒体工作台
 
 - **双擎合并为全 Actions**：采集、评分、共振计算、早报切片、storyboard 和 artifact 上传都在 GitHub Actions 完成；Mac 不再是必需节点，本地脚本只作为调试备用。
 - **跨平台共振评分**：`radar/config_sources.yaml` 配置 OpenAI、Anthropic、Google DeepMind、Nvidia、xAI、DeepSeek、Qwen、Agents、AI Coding、Inference 等实体；同一实体在 X、Reddit、Hacker News、GitHub、YouTube、Research、News、Polymarket 等不同渠道出现时，按跨渠道数量加分。
-- **每日 `daily_signals.json`**：`ainews radar` 和每次 `export` 都会生成 daily_signals.json，字段包含 S/A/B/C 级别、最终爆款分、编辑分、优先级、共振标签、来源列表和 YouTube 链接。
+- **每日 `daily_signals.json`**：`ainews radar` 和每次 `export` 都会生成 daily_signals.json，字段包含 S/A/B/C 级别、最终爆款分、编辑分、优先级、共振标签、来源列表和 YouTube 链接；另有独立 `video_candidates`，避免 Top 选题全是文章时云端切片拿不到视频。
 - **网页面板**：新增“爆款雷达”页面（`#/radar`），按 S/A/B/C 过滤，查看跨平台共振实体和 Top 选题。
 - **云端媒体产物**：`.github/workflows/radar.yml` 每天北京时间 05:30 恢复 state、运行 `ainews radar`，再由 `media_worker/sync_and_fetch_media.py` 用 yt-dlp 抓评论、定位高赞时间戳、下载 12 秒片段并上传 artifact（保留 30 天）。
 - **全部 Actions 的边界**：标准 hosted runner 没有 GPU，无法做数字人或 Remotion 级重型渲染；yt-dlp 也可能因 YouTube 登录/IP 限制失败。脚本会记录单条错误并继续产出早报和 storyboard；需要重型渲染时再接外部渲染服务或自托管 Runner。

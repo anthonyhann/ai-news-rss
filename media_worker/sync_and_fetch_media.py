@@ -246,9 +246,9 @@ def youtube_cookies_path() -> Path | None:
     return path
 
 
-def select_topics(candidates: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
+def _sort_topics(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
     tier_rank = {"S": 0, "A": 1, "B": 2, "C": 3}
-    ordered = sorted(
+    return sorted(
         candidates,
         key=lambda item: (
             tier_rank.get(str(item.get("tier") or "C"), 9),
@@ -257,7 +257,32 @@ def select_topics(candidates: list[dict[str, Any]], limit: int) -> list[dict[str
             -float(item.get("score") or 0),
         ),
     )
-    return ordered[: max(1, limit)]
+
+
+def select_topics(candidates: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
+    return _sort_topics(candidates)[: max(1, limit)]
+
+
+def topic_key(item: dict[str, Any]) -> str:
+    return str(item.get("story_id") or item.get("url") or "")
+
+
+def select_clip_topics(payload: dict[str, Any], limit: int) -> list[dict[str, Any]]:
+    candidates = payload.get("video_candidates")
+    if not isinstance(candidates, list) or not candidates:
+        top_candidates = payload.get("top_candidates")
+        candidates = [
+            item
+            for item in (top_candidates if isinstance(top_candidates, list) else [])
+            if item.get("video_url") or is_youtube_url(str(item.get("url") or ""))
+        ]
+    with_video = [
+        item
+        for item in candidates
+        if isinstance(item, dict)
+        and (item.get("video_url") or is_youtube_url(str(item.get("url") or "")))
+    ]
+    return _sort_topics(with_video)[: max(1, limit)]
 
 
 def _localized_title(item: dict[str, Any], lang: str = "zh") -> str:
@@ -451,6 +476,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     topics = select_topics(candidates, args.brief_limit)
+    clip_topics = select_clip_topics(payload, args.clip_limit)
     date_dir = Path(args.output_dir).expanduser() / shanghai_now().strftime("%Y%m%d")
     date_dir.mkdir(parents=True, exist_ok=True)
     (date_dir / "radar_snapshot.json").write_text(
@@ -458,22 +484,42 @@ def main(argv: list[str] | None = None) -> int:
         encoding="utf-8",
     )
 
+    clip_results: dict[str, dict[str, Any]] = {}
+    for index, topic in enumerate(clip_topics, 1):
+        enriched = process_topic(
+            topic,
+            index,
+            date_dir,
+            yt_dlp=args.yt_dlp,
+            dry_run=args.dry_run,
+            no_clip=args.no_clip,
+            clip_seconds=args.clip_seconds,
+            timeout=args.timeout,
+        )
+        clip_results[topic_key(topic)] = enriched.get("clip") or {
+            "status": "unknown"
+        }
+
     enriched_topics = []
-    for index, topic in enumerate(topics, 1):
+    brief_keys: set[str] = set()
+    for topic in topics:
+        key = topic_key(topic)
+        brief_keys.add(key)
         enriched = dict(topic)
-        if index <= args.clip_limit:
-            enriched = process_topic(
-                topic,
-                index,
-                date_dir,
-                yt_dlp=args.yt_dlp,
-                dry_run=args.dry_run,
-                no_clip=args.no_clip,
-                clip_seconds=args.clip_seconds,
-                timeout=args.timeout,
-            )
-        else:
+        if key in clip_results:
+            enriched["clip"] = clip_results[key]
+        elif topic.get("video_url") or is_youtube_url(str(topic.get("url") or "")):
             enriched["clip"] = {"status": "brief_only"}
+        else:
+            enriched["clip"] = {"status": "skipped_no_youtube"}
+        enriched_topics.append(enriched)
+    for topic in clip_topics:
+        key = topic_key(topic)
+        if key in brief_keys:
+            continue
+        enriched = dict(topic)
+        enriched["clip"] = clip_results.get(key, {"status": "unknown"})
+        enriched["clip_only"] = True
         enriched_topics.append(enriched)
 
     storyboard = build_storyboard(payload, enriched_topics)

@@ -115,6 +115,12 @@ pub fn build_radar_payload(stories: &[Story], config: &RadarConfig) -> RadarPayl
             .then(b.score.total_cmp(&a.score))
             .then(b.last_seen_at.cmp(&a.last_seen_at))
     });
+    let video_candidates: Vec<RadarCandidate> = candidates
+        .iter()
+        .filter(|candidate| candidate.video_url.is_some())
+        .take(12)
+        .cloned()
+        .collect();
     candidates.truncate(config.top_n);
 
     let mut entity_heat: Vec<RadarEntityHeat> = config
@@ -152,6 +158,7 @@ pub fn build_radar_payload(stories: &[Story], config: &RadarConfig) -> RadarPayl
         window_days: config.window_days,
         total_collected: stories.len(),
         top_candidates: candidates,
+        video_candidates,
         entity_heat,
     }
 }
@@ -446,6 +453,7 @@ mod tests {
         );
         assert!(top.resonance_tags.iter().any(|tag| tag == "OpenAI × 4"));
         assert_eq!(payload.entity_heat[0].dimension_count, 4);
+        assert_eq!(payload.video_candidates.len(), 1);
     }
 
     #[test]

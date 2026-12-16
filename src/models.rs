@@ -816,6 +816,8 @@ pub struct RadarPayload {
     #[serde(default)]
     pub top_candidates: Vec<RadarCandidate>,
     #[serde(default)]
+    pub video_candidates: Vec<RadarCandidate>,
+    #[serde(default)]
     pub entity_heat: Vec<RadarEntityHeat>,
 }
 

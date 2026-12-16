@@ -29,6 +29,24 @@ class LocalWorkerTests(unittest.TestCase):
         self.assertEqual(highlight["start_seconds"], 8)
         self.assertEqual(highlight["end_seconds"], 20)
 
+    def test_clip_topics_use_video_candidates_even_when_top_topics_are_articles(self):
+        payload = {
+            "top_candidates": [
+                {"story_id": "article", "tier": "S", "final_viral_score": 95, "url": "https://example.com"},
+            ],
+            "video_candidates": [
+                {
+                    "story_id": "video",
+                    "tier": "A",
+                    "final_viral_score": 78,
+                    "url": "https://www.youtube.com/watch?v=abc123xyz",
+                    "video_url": "https://www.youtube.com/watch?v=abc123xyz",
+                }
+            ],
+        }
+        clips = worker.select_clip_topics(payload, 5)
+        self.assertEqual(clips[0]["story_id"], "video")
+
     def test_dry_run_writes_brief_storyboard_and_skips_yt_dlp(self):
         payload = {
             "schema_version": 1,
