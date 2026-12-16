@@ -1,0 +1,134 @@
+schema_version: 1
+window_days: 7
+top_n: 25
+max_resonance_bonus: 36
+min_story_score: 35
+
+# Cross-platform resonance entities. Matching is case-insensitive and checks
+# titles, summaries, tags and source excerpts. Keep aliases specific enough to
+# avoid turning generic words into false cross-platform signals.
+entities:
+  - key: openai
+    label: OpenAI
+    aliases:
+      - openai
+      - chatgpt
+      - gpt
+      - sora
+      - sam altman
+      - altman
+      - 奥特曼
+
+  - key: anthropic
+    label: Anthropic
+    aliases:
+      - anthropic
+      - claude
+      - dario amodei
+      - 达里奥
+
+  - key: google
+    label: Google DeepMind
+    aliases:
+      - google deepmind
+      - deepmind
+      - gemini
+      - google ai
+      - sundar pichai
+      - demis hassabis
+      - 哈萨比斯
+
+  - key: nvidia
+    label: Nvidia
+    aliases:
+      - nvidia
+      - nvda
+      - 英伟达
+      - jensen huang
+      - 黄仁勋
+      - blackwell
+      - cuda
+
+  - key: xai
+    label: xAI / Grok
+    aliases:
+      - xai
+      - grok
+      - elon musk
+      - 马斯克
+
+  - key: meta
+    label: Meta AI
+    aliases:
+      - meta ai
+      - llama
+      - zuckerberg
+      - 扎克伯格
+
+  - key: deepseek
+    label: DeepSeek
+    aliases:
+      - deepseek
+      - 深度求索
+
+  - key: qwen
+    label: Qwen
+    aliases:
+      - qwen
+      - 通义千问
+      - 通义
+      - 阿里云
+
+  - key: agents
+    label: Agents
+    aliases:
+      - agent
+      - agents
+      - 智能体
+      - mcp
+      - computer use
+
+  - key: ai-coding
+    label: AI Coding
+    aliases:
+      - cursor
+      - claude code
+      - codex
+      - github copilot
+      - ai coding
+      - 编程智能体
+
+  - key: inference
+    label: Inference / Compute
+    aliases:
+      - inference
+      - 推理
+      - vllm
+      - sglang
+      - latency
+      - gpu
+      - 算力
+
+  - key: open-source
+    label: Open Source
+    aliases:
+      - open source
+      - open-source
+      - 开源
+      - hugging face
+      - huggingface
+
+  - key: robotics
+    label: Robotics
+    aliases:
+      - robotics
+      - robot
+      - humanoid
+      - 机器人
+      - 人形机器人
+
+  - key: mistral
+    label: Mistral
+    aliases:
+      - mistral
+      - mixtral

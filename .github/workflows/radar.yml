@@ -1,0 +1,77 @@
+name: Daily Viral Radar
+
+on:
+  schedule:
+    - cron: "30 21 * * *"
+  workflow_dispatch:
+    inputs:
+      clip_limit:
+        description: "Number of top YouTube topics to inspect and clip"
+        required: false
+        default: "5"
+        type: string
+      dry_run:
+        description: "Skip yt-dlp comments and clip downloads"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ainews-state
+  cancel-in-progress: false
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Restore state branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/restore-state.sh
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install yt-dlp
+        continue-on-error: true
+        run: |
+          curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
+          chmod +x /usr/local/bin/yt-dlp
+      - name: Ensure ffmpeg is available
+        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Build Rust binary
+        run: cargo build --release
+      - name: Build daily resonance radar
+        run: ./target/release/ainews radar --output data/daily_signals.json
+      - name: Extract comments and short clips
+        env:
+          YOUTUBE_COOKIES_B64: ${{ secrets.YOUTUBE_COOKIES_B64 }}
+        run: |
+          args=(
+            --feed-file data/daily_signals.json
+            --output-dir data/media_pool
+            --clip-limit "${{ inputs.clip_limit || '5' }}"
+          )
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          python3 media_worker/sync_and_fetch_media.py "${args[@]}"
+      - name: Set artifact date
+        id: date
+        run: echo "value=$(TZ=Asia/Shanghai date +%Y%m%d)" >> "$GITHUB_OUTPUT"
+      - name: Upload radar and media artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: po-radar-media-${{ steps.date.outputs.value }}
+          path: |
+            data/daily_signals.json
+            data/media_pool/
+          retention-days: 30

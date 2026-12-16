@@ -15,6 +15,7 @@ pub struct AppConfig {
     pub server: ServerSection,
     pub retention: RetentionSection,
     pub deals: DealsSection,
+    pub radar: RadarSection,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -241,6 +242,20 @@ pub struct DealsSection {
     pub max_alerts_per_refresh: usize,
     pub revalidate_after_days: i64,
     pub request_timeout_seconds: u64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct RadarSection {
+    pub config_file: String,
+}
+
+impl Default for RadarSection {
+    fn default() -> Self {
+        Self {
+            config_file: "radar/config_sources.yaml".into(),
+        }
+    }
 }
 
 impl Default for DealsSection {

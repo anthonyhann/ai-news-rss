@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { loadBrief, loadFeed } from "./data";
+import { loadBrief, loadFeed, loadRadar } from "./data";
 import PoAvatar from "./PoAvatar";
 import type {
   AgendaPack,
@@ -10,14 +10,16 @@ import type {
   FeedPayload,
   Lang,
   OpportunityPack,
+  RadarPayload,
   Story,
   TasteMemo,
 } from "./types";
 
-type View = "today" | "briefs" | "deals" | "sources" | "alerts" | "archive" | "about";
+type View = "today" | "radar" | "briefs" | "deals" | "sources" | "alerts" | "archive" | "about";
 
 const nav: Array<{ id: View; zh: string; en: string; glyph: string }> = [
   { id: "today", zh: "今日雷达", en: "Today", glyph: "◉" },
+  { id: "radar", zh: "爆款雷达", en: "Signal Radar", glyph: "◎" },
   { id: "briefs", zh: "每日简报", en: "Briefs", glyph: "▤" },
   { id: "deals", zh: "羊毛雷达", en: "Deals", glyph: "✧" },
   { id: "sources", zh: "信源空间", en: "Sources", glyph: "⌁" },
@@ -47,6 +49,7 @@ function App() {
     }
   });
   const [selectedBrief, setSelectedBrief] = useState<Brief | null>(null);
+  const [radar, setRadar] = useState<RadarPayload | null>(null);
   const [briefError, setBriefError] = useState<string | null>(null);
   const [statusOpen, setStatusOpen] = useState(false);
   const [traceOpen, setTraceOpen] = useState(false);
@@ -56,6 +59,7 @@ function App() {
       setFeed(data);
       setLoading(false);
     });
+    loadRadar().then(setRadar);
   }, []);
 
   useEffect(() => {
@@ -258,6 +262,7 @@ function App() {
                 t={t}
               />
             )}
+            {view === "radar" && <RadarPage radar={radar} lang={lang} t={t} />}
             {view === "deals" && <Deals deals={feed.deals ?? []} lang={lang} t={t} />}
             {view === "sources" && <Sources sources={sources} lang={lang} t={t} />}
             {view === "alerts" && (
@@ -1808,6 +1813,131 @@ function fallbackCreatorAngle(item: Brief["sections"][number]["items"][number]) 
     counterpoint_zh: "先用一个真实任务验证，不要把官方演示当成所有人的结果。",
     counterpoint_en: "Test one real task first; do not treat the official demo as everyone's result.",
   };
+}
+
+function RadarPage({ radar, lang, t }: { radar: RadarPayload | null; lang: Lang; t: (zh: string, en: string) => string }) {
+  const [tier, setTier] = useState<"ALL" | "S" | "A" | "B" | "C">("ALL");
+  const candidates = radar?.top_candidates ?? [];
+  const counts = candidates.reduce<Record<string, number>>((acc, item) => {
+    acc[item.tier] = (acc[item.tier] ?? 0) + 1;
+    return acc;
+  }, {});
+  const visible = candidates.filter((item) => tier === "ALL" || item.tier === tier);
+  const title = (item: RadarPayload["top_candidates"][number]) => {
+    if (lang === "en") return item.title_en || item.title_zh;
+    return item.title_zh || item.title_en;
+  };
+  const summary = (item: RadarPayload["top_candidates"][number]) => {
+    if (lang === "en") return item.summary_en || item.summary_zh;
+    return item.summary_zh || item.summary_en;
+  };
+
+  return (
+    <div className="page-stack">
+      <SectionHead
+        kicker={t("跨平台共振", "CROSS-PLATFORM RESONANCE")}
+        title={t("今天值得拍、值得写的爆款选题", "Topics worth producing today")}
+      />
+      {!radar || candidates.length === 0 ? (
+        <div className="empty-note">
+          {t(
+            "还没有可用的 daily_signals.json。云端完成一次 radar export 后，这里会自动出现 S/A/B 选题。",
+            "No daily_signals.json yet. S/A/B topics will appear after the next cloud radar export.",
+          )}
+        </div>
+      ) : (
+        <>
+          <section className="radar-overview">
+            <div className="radar-stat">
+              <span>{t("已扫描", "Collected")}</span>
+              <strong>{radar.total_collected}</strong>
+              <small>{t(`过去 ${radar.window_days} 天`, `last ${radar.window_days} days`)}</small>
+            </div>
+            <div className="radar-stat radar-stat-hot">
+              <span>{t("S 级共振", "S-tier")}</span>
+              <strong>{counts.S ?? 0}</strong>
+              <small>{t("值得优先制作", "produce first")}</small>
+            </div>
+            <div className="radar-stat">
+              <span>{t("A 级高潜", "A-tier")}</span>
+              <strong>{counts.A ?? 0}</strong>
+              <small>{t("有明确切面", "strong angle")}</small>
+            </div>
+            <div className="radar-stat">
+              <span>{t("最近更新", "Updated")}</span>
+              <strong className="radar-date">{new Date(radar.generated_at).toLocaleDateString(lang === "zh" ? "zh-CN" : "en-US", { month: "short", day: "numeric" })}</strong>
+              <small>{new Date(radar.generated_at).toLocaleTimeString(lang === "zh" ? "zh-CN" : "en-US", { hour: "2-digit", minute: "2-digit" })}</small>
+            </div>
+          </section>
+
+          {radar.entity_heat.length > 0 && (
+            <section className="radar-heat-section">
+              <div className="eyebrow">{t("正在共振的实体", "ENTITIES IN RESONANCE")}</div>
+              <div className="radar-heat">
+                {radar.entity_heat.slice(0, 10).map((entity) => (
+                  <span className="heat-chip" key={entity.key}>
+                    <b>{entity.label}</b>
+                    <small>{entity.dimension_count}{t(" 个渠道", " channels")} · {entity.story_count}{t(" 条", " stories")}</small>
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <div className="radar-toolbar">
+            <div className="radar-filters">
+              {(["ALL", "S", "A", "B", "C"] as const).map((value) => (
+                <button
+                  key={value}
+                  className={`radar-filter ${tier === value ? "active" : ""}`}
+                  onClick={() => setTier(value)}
+                >
+                  {value === "ALL" ? t("全部", "All") : value}
+                  {value !== "ALL" && counts[value] ? <em>{counts[value]}</em> : null}
+                </button>
+              ))}
+            </div>
+            <a className="text-button" href="./data/daily_signals.json" target="_blank" rel="noreferrer">
+              {t("查看原始 JSON", "Raw JSON")} ↗
+            </a>
+          </div>
+
+          <div className="radar-grid">
+            {visible.map((item, index) => (
+              <article className={`radar-card radar-tier-${item.tier.toLowerCase()}`} key={item.story_id}>
+                <div className="radar-card-head">
+                  <span className={`radar-tier tier-${item.tier.toLowerCase()}`}>{item.tier}</span>
+                  <span className="radar-viral-score">{item.final_viral_score.toFixed(1)}</span>
+                  <span className="radar-tier-label">{lang === "zh" ? item.tier_label_zh : item.tier_label_en}</span>
+                  <span className="radar-rank">#{index + 1}</span>
+                </div>
+                <h3>
+                  <a href={item.url} target="_blank" rel="noreferrer">
+                    {title(item)} <span>↗</span>
+                  </a>
+                </h3>
+                {summary(item) && <p>{summary(item)}</p>}
+                <div className="radar-tags">
+                  {item.resonance_tags.map((tag) => (
+                    <span className="resonance-tag" key={tag}>{tag}</span>
+                  ))}
+                  {(item.source_names ?? [item.source]).slice(0, 3).map((name) => (
+                    <span key={name}>{name}</span>
+                  ))}
+                  {item.video_url && <span className="video-tag">▶ YouTube</span>}
+                </div>
+                <div className="radar-card-foot">
+                  <span>{t("编辑分", "Editorial")} {item.score.toFixed(0)}</span>
+                  <span>{t("来源", "Sources")} {item.source_count}</span>
+                  <span>{timeAgo(item.last_seen_at, lang)}</span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
 }
 
 function Sources({ sources, lang, t }: { sources: FeedPayload["sources"]; lang: Lang; t: (zh: string, en: string) => string }) {

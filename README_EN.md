@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.6.4-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.7.0-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -23,6 +23,17 @@ traceable path back to the original source.
 > which covers secrets, sources, verification, and troubleshooting in order.
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
+
+## What's New in 0.7.0: All-Actions Resonance Radar and Media Desk
+
+- **Single cloud engine**: collection, scoring, cross-platform resonance, morning brief media prep, storyboard generation and artifact upload all run in GitHub Actions. A local Mac is optional for debugging.
+- **Cross-platform resonance**: `radar/config_sources.yaml` defines OpenAI, Anthropic, Google DeepMind, Nvidia, xAI, DeepSeek, Qwen, Agents, AI Coding, Inference and other entities. An entity appearing across X, Reddit, Hacker News, GitHub, YouTube, Research, News and Polymarket gets a resonance bonus.
+- **Daily `daily_signals.json`**: `ainews radar` and every `export` produce daily_signals.json with S/A/B/C tiers, final viral score, editorial score, priority, resonance tags, sources and a YouTube URL when available.
+- **Dashboard page**: the new “Signal Radar” page (`#/radar`) filters by S/A/B/C and shows entities in resonance plus top topics.
+- **Cloud media artifacts**: `.github/workflows/radar.yml` runs at 05:30 Asia/Shanghai, restores state, runs `ainews radar`, uses `media_worker/sync_and_fetch_media.py` with yt-dlp to inspect comments and high-like timestamps, downloads 12-second clips, and uploads a 30-day artifact.
+- **Boundaries of all-Actions mode**: standard hosted runners have no GPU, so digital-human or Remotion-grade production still needs an external renderer or self-hosted runner. yt-dlp may be blocked by YouTube login/IP rules; per-video errors are recorded while the brief and storyboard still finish.
+
+Git tag: `v0.7.0`.
 
 ## What's New in 0.6.4: CEO / Leader X Posts
 
@@ -162,11 +173,12 @@ GitHub, Telegram, WeChat RSS bridges, and newsletters. Most aggregators stop at
 | Intel & deals | Up to two intel items and four lawful deals per brief, backed by an independent official catalogue with automatic rechecks, expiry hiding, cross-day deduplication and new-deal alerts |
 | Taste | Daily judgment on what to bet on, what is evidence-only and what to decline; separates facts from judgments and records transferable lessons |
 | Theme radar | A 30-day synthesis of interviews, community, prediction markets and research into one direction, consensus/tension, impact and three actionable content bets |
+| Signal radar | Cross-platform entity resonance scoring with S/A/B/C topics and `daily_signals.json`; cloud yt-dlp comment timing, 12-second clips, morning brief and storyboard artifacts |
 | Resilience | Configurable model timeout/retries, deterministic digest fallback, and story-specific creator angles when the model is unavailable |
 | Action plan | Tree-of-Thoughts generates 3–5 candidates ranked by impact, feasibility, speed and confidence; score summaries are visible in the brief |
 | Alerts | score ≥ 90, confidence ≥ 0.80, 24-hour story deduplication, optional material follow-ups |
 | Delivery | WeCom, Feishu, DingTalk, Telegram, email, web publication |
-| Web | Today, Briefs, Deals, Sources, Alerts, Archive, About; deals filter by type with verification timestamps; language-aware brief/archive lists, search, bookmarks, dark/light mode |
+| Web | Today, Signal Radar, Briefs, Deals, Sources, Alerts, Archive, About; deals filter by type with verification timestamps; language-aware brief/archive lists, search, bookmarks, dark/light mode |
 | Deployment | GitHub Actions + Pages, local CLI, Docker/Compose, axum API |
 | Browser | Playwright worker for Actions/servers; ego-lite for a local logged-in browser |
 
@@ -579,6 +591,7 @@ cargo run -- brief --slot morning
 
 # 5. Export and preview
 cargo run -- export
+cargo run -- radar
 pnpm --dir web build
 pnpm --dir web preview
 ```
@@ -674,12 +687,34 @@ failure; it does not block RSS/HN/Reddit/GitHub collection.
 - `.github/workflows/digest.yml` generates Chinese/English briefs, action plans
   and a creator board at 08:20 and 20:20 Asia/Shanghai. A model timeout falls
   back to a deterministic report and still deploys.
+- `.github/workflows/radar.yml` builds the cross-platform resonance radar at
+  05:30 Asia/Shanghai, runs the cloud yt-dlp comment/clip worker and uploads
+  the `po-radar-media-YYYYMMDD` artifact.
 
 Run a single-source smoke test, for example X only:
 
 ```bash
 gh workflow run collect.yml --repo anthonyhann/ai-news-rss -f only=x-ai-builders
 ```
+
+Run the daily resonance radar and cloud clipping:
+
+```bash
+gh workflow run radar.yml --repo anthonyhann/ai-news-rss -f clip_limit=5
+```
+
+Download the latest media artifact:
+
+```bash
+gh run download --repo anthonyhann/ai-news-rss --pattern 'po-radar-media-*'
+```
+
+`daily_signals.json` is also published to Pages at
+`/data/daily_signals.json` and stored in the `state` branch with SQLite. The
+“Signal Radar” page reads that same JSON. Standard GitHub-hosted runners are
+enough for aggregation and light clipping; GPU digital-human rendering,
+Remotion production or large transcodes still belong in an external renderer
+or self-hosted runner.
 
 The workflows use a **single-commit `state` branch** for SQLite. This keeps
 the main branch and Git history small. The public repository gets standard
@@ -732,6 +767,8 @@ full articles or complete transcripts.
 
 ```text
 src/                 Rust pipeline, sources, LLM, store, server
+radar/               Resonance config (entities, window, top N)
+media_worker/        Cloud comment, clip and morning-brief worker
 web/                 React/Vite dashboard
 browser-worker/      Playwright X List worker
 config/sources/      YAML source catalog
@@ -752,6 +789,7 @@ cargo test
 cargo clippy --all-targets -- -D warnings
 pnpm --dir web build
 pnpm --dir browser-worker exec node --check playwright-x.mjs
+python3 -m unittest discover -s tests -p 'test_*.py'
 docker build --check .
 ```
 

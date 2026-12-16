@@ -6,6 +6,7 @@ mod llm;
 mod models;
 mod notify;
 mod pipeline;
+mod radar;
 mod server;
 mod sources;
 mod store;
@@ -72,6 +73,11 @@ enum Commands {
     },
     /// Rebuild static public JSON from the current SQLite state.
     Export,
+    /// Build the cross-platform resonance radar and write daily_signals.json.
+    Radar {
+        #[arg(long)]
+        output: Option<PathBuf>,
+    },
     /// Serve the React app and read-only API.
     Serve,
 }
@@ -157,6 +163,28 @@ async fn run_cli() -> Result<()> {
                 });
             pipeline.export(&run).await?;
             println!("exported to {}", pipeline.cfg.public_dir().display());
+        }
+        Commands::Radar { output } => {
+            let pipeline = Pipeline::new(cfg.clone(), true).await?;
+            let payload = pipeline.radar_payload().await?;
+            let path = output.unwrap_or_else(|| cfg.data_dir().join("daily_signals.json"));
+            if let Some(parent) = path.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            std::fs::write(&path, serde_json::to_vec_pretty(&payload)?)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&json!({
+                    "output": path,
+                    "total_collected": payload.total_collected,
+                    "top_candidates": payload.top_candidates.iter().take(5).map(|item| json!({
+                        "tier": item.tier,
+                        "score": item.final_viral_score,
+                        "title": if item.title_zh.is_empty() { &item.title_en } else { &item.title_zh },
+                        "resonance": item.resonance_tags,
+                    })).collect::<Vec<_>>(),
+                }))?
+            );
         }
         Commands::Serve => server::serve(cfg).await?,
     }

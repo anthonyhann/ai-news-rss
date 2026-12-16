@@ -86,3 +86,6 @@ max_deals = 4
 max_alerts_per_refresh = 3
 revalidate_after_days = 7
 request_timeout_seconds = 20
+
+[radar]
+config_file = "radar/config_sources.yaml"

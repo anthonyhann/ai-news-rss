@@ -318,3 +318,44 @@ export interface FeedPayload {
   deals?: DealItem[];
   run: RunStats;
 }
+
+export interface RadarCandidate {
+  story_id: string;
+  title_zh: string;
+  title_en: string;
+  summary_zh: string;
+  summary_en: string;
+  url: string;
+  video_url?: string | null;
+  source: string;
+  source_names?: string[];
+  source_count: number;
+  category: string;
+  score: number;
+  priority: number;
+  final_viral_score: number;
+  tier: string;
+  tier_label_zh: string;
+  tier_label_en: string;
+  resonance_tags: string[];
+  matched_entities: string[];
+  last_seen_at: string;
+}
+
+export interface RadarEntityHeat {
+  key: string;
+  label: string;
+  story_count: number;
+  dimension_count: number;
+  heat_score: number;
+  dimensions: string[];
+}
+
+export interface RadarPayload {
+  schema_version: number;
+  generated_at: string;
+  window_days: number;
+  total_collected: number;
+  top_candidates: RadarCandidate[];
+  entity_heat: RadarEntityHeat[];
+}

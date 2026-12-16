@@ -1,4 +1,4 @@
-import type { FeedPayload } from "./types";
+import type { FeedPayload, RadarPayload } from "./types";
 
 const demoFeed: FeedPayload = {
   schema_version: 1,
@@ -174,6 +174,16 @@ export async function loadBrief(path: string): Promise<unknown | null> {
     const response = await fetch(`./data/${path}`, { cache: "no-store" });
     if (!response.ok) return null;
     return await response.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function loadRadar(): Promise<RadarPayload | null> {
+  try {
+    const response = await fetch("./data/daily_signals.json", { cache: "no-store" });
+    if (!response.ok) return null;
+    return (await response.json()) as RadarPayload;
   } catch {
     return null;
   }

@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.6.4-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.7.0-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -15,6 +15,17 @@ Po Radar 是一个自托管的 AI 情报台，由原创陪伴角色 **Po** 担�
 > 第一次部署建议直接阅读 [配置 SOP](#配置-sop)，按顺序完成密钥、信源、验收和排障。
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
+
+## 0.7.0 全 GitHub Actions 共振雷达与媒体工作台
+
+- **双擎合并为全 Actions**：采集、评分、共振计算、早报切片、storyboard 和 artifact 上传都在 GitHub Actions 完成；Mac 不再是必需节点，本地脚本只作为调试备用。
+- **跨平台共振评分**：`radar/config_sources.yaml` 配置 OpenAI、Anthropic、Google DeepMind、Nvidia、xAI、DeepSeek、Qwen、Agents、AI Coding、Inference 等实体；同一实体在 X、Reddit、Hacker News、GitHub、YouTube、Research、News、Polymarket 等不同渠道出现时，按跨渠道数量加分。
+- **每日 `daily_signals.json`**：`ainews radar` 和每次 `export` 都会生成 daily_signals.json，字段包含 S/A/B/C 级别、最终爆款分、编辑分、优先级、共振标签、来源列表和 YouTube 链接。
+- **网页面板**：新增“爆款雷达”页面（`#/radar`），按 S/A/B/C 过滤，查看跨平台共振实体和 Top 选题。
+- **云端媒体产物**：`.github/workflows/radar.yml` 每天北京时间 05:30 恢复 state、运行 `ainews radar`，再由 `media_worker/sync_and_fetch_media.py` 用 yt-dlp 抓评论、定位高赞时间戳、下载 12 秒片段并上传 artifact（保留 30 天）。
+- **全部 Actions 的边界**：标准 hosted runner 没有 GPU，无法做数字人或 Remotion 级重型渲染；yt-dlp 也可能因 YouTube 登录/IP 限制失败。脚本会记录单条错误并继续产出早报和 storyboard；需要重型渲染时再接外部渲染服务或自托管 Runner。
+
+对应 Git tag：`v0.7.0`。
 
 ## 0.6.4 CEO/技术领袖 X 动态
 
@@ -136,11 +147,12 @@ AI 信息散落在实验室博客、X、YouTube、Reddit、Hacker News、GitHub�
 | 情报/羊毛 | 每日最多 2 条情报和 4 条公开合法优惠；独立官方目录、自动复检、过期隐藏、跨天去重与新羊毛告警；标注资格、截止时间、复检时间和合规边界 |
 | 品味 | 按“什么值得下注、什么只能当证据、什么应该放弃”做每日判断，区分事实与判断，并沉淀可迁移经验 |
 | 主题雷达 | 以 30 天为窗口，综合访谈、社区、预测市场和研究信号，输出一个主题、共识/分歧、对我们的影响和 3 个可执行内容下注 |
+| 爆款雷达 | 跨平台实体共振评分，输出 S/A/B/C 选题与 `daily_signals.json`；全 Actions 云端 yt-dlp 评论定位、12 秒切片、早报与 storyboard artifact |
 | 容错 | 模型超时/重试可配置，Digest 失败时自动降级生成；创作板按新闻类型生成差异化角度 |
 | 行动 | 思维树生成 3–5 个候选行动，按影响、可行性、见效速度、置信度选择；候选评分在简报中公开可见 |
 | 告警 | ≥90 分、置信度 ≥0.80、24 小时故事去重，支持实质性更新 |
 | 推送 | 企业微信、飞书、钉钉、Telegram、邮件、网页发布 |
-| Web | 今日雷达、每日简报、羊毛雷达、信源健康、高分告警、归档、方法页；羊毛支持类型筛选与复检时间，简报/归档按语言去重、搜索、收藏、深浅色 |
+| Web | 今日雷达、爆款雷达、每日简报、羊毛雷达、信源健康、高分告警、归档、方法页；羊毛支持类型筛选与复检时间，简报/归档按语言去重、搜索、收藏、深浅色 |
 | 部署 | GitHub Actions + Pages、本地 CLI、Docker/Compose、axum API |
 | 浏览器 | Actions/服务器用 Playwright worker；本机已登录浏览器用 ego-lite |
 
@@ -276,6 +288,7 @@ cargo run -- deals refresh
 cargo run -- deals list
 cargo run -- brief --slot evening
 cargo run -- export
+cargo run -- radar
 ```
 
 ## 配置 SOP
@@ -292,6 +305,7 @@ cargo run -- export
 | `config/sources/*.yaml` | 信源目录；按 RSS、社区、YouTube、微信、X 分类 | 提交 |
 | `config/deals/official.yaml` | 官方羊毛目录；免费额度、学生计划、试用、开源许可 | 提交 |
 | `config/prompts/*.md` | 评分、去重、主编、双语、行动建议提示词 | 提交 |
+| `radar/config_sources.yaml` | 跨平台实体共振、时间窗口和 Top N 配置 | 提交 |
 | `.github/workflows/*.yml` | 采集、羊毛刷新、简报、Pages 和 CI 调度 | 提交 |
 
 `.env`、`.env.*`、`cookies.json`、`storage-state*.json`、`*.pem`、`*.key` 已被 `.gitignore` 排除。GitHub Secrets 以加密形式保存在 GitHub，不会进入仓库或 Pages 静态文件。
@@ -553,12 +567,27 @@ X 的自动化规则和风控会变化。生产环境建议使用专用小号或
 - `.github/workflows/collect.yml`：每 2 小时采集 + 评分，然后构建并部署静态站。
 - `.github/workflows/deals.yml`：北京时间 08:05 / 20:05 独立刷新官方羊毛目录、复检状态并发送新羊毛告警，再保存 `state` 分支。
 - `.github/workflows/digest.yml`：北京时间 08:20 / 20:20 生成中英双语简报、行动建议和每日创作板；模型超时会降级并继续部署。
+- `.github/workflows/radar.yml`：北京时间 05:30 生成跨平台共振雷达，运行云端 yt-dlp 评论/切片 worker，并上传 `po-radar-media-YYYYMMDD` artifact。
 
 手动做单源 Smoke Test（例如只验证 X）：
 
 ```bash
 gh workflow run collect.yml --repo anthonyhann/ai-news-rss -f only=x-ai-builders
 ```
+
+触发每日爆款雷达与切片（全部在 GitHub Actions 完成）：
+
+```bash
+gh workflow run radar.yml --repo anthonyhann/ai-news-rss -f clip_limit=5
+```
+
+下载最近一次媒体产物：
+
+```bash
+gh run download --repo anthonyhann/ai-news-rss --pattern 'po-radar-media-*'
+```
+
+`daily_signals.json` 也会发布到 Pages 的 `/data/daily_signals.json`，并随 SQLite 一起写入 `state` 分支；网页的“爆款雷达”页读取同一个 JSON。标准 GitHub-hosted runner 只负责聚合和轻量切片；GPU 数字人、Remotion 成片或大文件转码仍应接独立渲染服务或自托管 Runner。
 
 工作流使用 **单提交 `state` 分支**保存 SQLite，避免主分支和历史仓库膨胀。公开仓库的 GitHub-hosted runner 分钟免费，但 LLM 调用、X/Playwright 代理和 YouTube 网络仍可能产生费用。
 
@@ -599,6 +628,8 @@ docker compose up -d --build
 
 ```text
 src/                 Rust pipeline、sources、LLM、store、server
+radar/               共振评分配置（实体、窗口、Top N）
+media_worker/        Actions 云端评论抓取、切片与早报 worker
 web/                 React/Vite 仪表盘
 browser-worker/      Playwright X List worker
 config/sources/      YAML 信源目录
@@ -619,6 +650,7 @@ cargo test
 cargo clippy --all-targets -- -D warnings
 pnpm --dir web build
 pnpm --dir browser-worker exec node --check playwright-x.mjs
+python3 -m unittest discover -s tests -p 'test_*.py'
 docker build --check .
 ```
 

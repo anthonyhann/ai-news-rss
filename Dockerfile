@@ -21,6 +21,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 COPY --from=rust-build /app/target/release/ainews /usr/local/bin/ainews
 COPY --from=web-build /app/web/dist /app/web/dist
 COPY config /app/config
+COPY radar /app/radar
 COPY browser-worker /app/browser-worker
 RUN cd /app/browser-worker && npm install --omit=dev
 COPY .env.example /app/.env.example

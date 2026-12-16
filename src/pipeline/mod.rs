@@ -9,6 +9,7 @@ use crate::config::AppConfig;
 use crate::deals::DealEngine;
 use crate::dedup::{new_story, story_source_from_item};
 use crate::llm::{EventRelation, LlmProvider, MockLlm, OpenAiLlm, sync_brief_markdown};
+use crate::models::RadarPayload;
 use crate::models::{
     AgendaPack, CreatorPack, FeedPayload, OpportunityPack, RawItem, RunStats, Score, SourceKind,
     SourceSpec, Story, TasteMemo,
@@ -591,10 +592,21 @@ impl Pipeline {
         write_json(&public_dir.join("latest.json"), &payload).await?;
         write_json(&public_dir.join("deals.json"), &deals).await?;
         write_json(&public_dir.join("sources.json"), &sources).await?;
+        let radar = self.radar_payload().await?;
+        write_json(&public_dir.join("daily_signals.json"), &radar).await?;
         let runs_dir = public_dir.join("runs");
         tokio::fs::create_dir_all(&runs_dir).await?;
         write_json(&runs_dir.join("latest.json"), run).await?;
         Ok(())
+    }
+
+    pub async fn radar_payload(&self) -> Result<RadarPayload> {
+        let config = crate::radar::RadarConfig::load(&self.cfg.radar.config_file)?;
+        let stories = self
+            .store
+            .recent_stories_since(config.window_days, 1000)
+            .await?;
+        Ok(crate::radar::build_radar_payload(&stories, &config))
     }
 
     fn write_brief_public(&self, brief: &crate::models::Brief) -> Result<()> {

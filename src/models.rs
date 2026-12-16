@@ -806,3 +806,54 @@ pub struct FeedPayload {
     #[serde(default)]
     pub run: RunStats,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct RadarPayload {
+    pub schema_version: u32,
+    pub generated_at: DateTime<Utc>,
+    pub window_days: i64,
+    pub total_collected: usize,
+    #[serde(default)]
+    pub top_candidates: Vec<RadarCandidate>,
+    #[serde(default)]
+    pub entity_heat: Vec<RadarEntityHeat>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct RadarCandidate {
+    pub story_id: String,
+    pub title_zh: String,
+    pub title_en: String,
+    pub summary_zh: String,
+    pub summary_en: String,
+    pub url: String,
+    #[serde(default)]
+    pub video_url: Option<String>,
+    pub source: String,
+    #[serde(default)]
+    pub source_names: Vec<String>,
+    pub source_count: usize,
+    pub category: String,
+    pub score: f64,
+    pub priority: f64,
+    pub final_viral_score: f64,
+    pub tier: String,
+    pub tier_label_zh: String,
+    pub tier_label_en: String,
+    #[serde(default)]
+    pub resonance_tags: Vec<String>,
+    #[serde(default)]
+    pub matched_entities: Vec<String>,
+    pub last_seen_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct RadarEntityHeat {
+    pub key: String,
+    pub label: String,
+    pub story_count: usize,
+    pub dimension_count: usize,
+    pub heat_score: f64,
+    #[serde(default)]
+    pub dimensions: Vec<String>,
+}
