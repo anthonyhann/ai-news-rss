@@ -276,7 +276,7 @@ impl Store {
                         score DESC, last_seen_at DESC LIMIT ?2"#,
         )
         .bind(min_score)
-        .bind(limit as i64)
+        .bind((limit * 2) as i64)
         .fetch_all(&self.pool)
         .await?;
         let mut stories = Vec::new();
@@ -288,7 +288,7 @@ impl Store {
                 }
             }
         }
-        Ok(stories)
+        Ok(dedupe_stories(stories, limit))
     }
 
     pub async fn recent_stories_since(&self, days: i64, limit: usize) -> Result<Vec<Story>> {
@@ -300,7 +300,7 @@ impl Store {
                         score DESC, last_seen_at DESC LIMIT ?2"#,
         )
         .bind(cutoff.to_rfc3339())
-        .bind(limit as i64)
+        .bind((limit * 2) as i64)
         .fetch_all(&self.pool)
         .await?;
         let mut stories = Vec::new();
@@ -312,7 +312,7 @@ impl Store {
                 }
             }
         }
-        Ok(stories)
+        Ok(dedupe_stories(stories, limit))
     }
 
     pub async fn recent_brief_stories(
@@ -329,7 +329,7 @@ impl Store {
         )
         .bind(min_score)
         .bind(min_priority)
-        .bind(limit as i64)
+        .bind((limit * 2) as i64)
         .fetch_all(&self.pool)
         .await?;
         let mut stories = Vec::new();
@@ -341,7 +341,7 @@ impl Store {
                 }
             }
         }
-        Ok(stories)
+        Ok(dedupe_stories(stories, limit))
     }
 
     pub async fn stories_needing_score(&self, limit: usize) -> Result<Vec<Story>> {
@@ -744,6 +744,32 @@ impl Store {
             .filter_map(|row| serde_json::from_str::<Brief>(&row.get::<String, _>("json")).ok())
             .collect())
     }
+}
+
+fn dedupe_stories(stories: Vec<Story>, limit: usize) -> Vec<Story> {
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+    for story in stories {
+        let key = story
+            .sources
+            .iter()
+            .map(|source| crate::dedup::normalize_url(&source.url))
+            .find(|url| !url.is_empty())
+            .unwrap_or_else(|| {
+                format!(
+                    "{}|{}",
+                    story.title_en.to_ascii_lowercase(),
+                    story.title_zh.to_ascii_lowercase()
+                )
+            });
+        if seen.insert(key) {
+            out.push(story);
+            if out.len() >= limit {
+                break;
+            }
+        }
+    }
+    out
 }
 
 pub fn alert_from_story(story: &Story) -> Alert {

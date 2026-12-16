@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.7.1-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.7.2-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -23,6 +23,16 @@ traceable path back to the original source.
 > which covers secrets, sources, verification, and troubleshooting in order.
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
+
+## What's Fixed in 0.7.2: Repeated Brief Modules
+
+- **Root cause**: recent live briefs have `model=mock-editor`, meaning the real LLM call failed and the deterministic fallback ran; old fallback copy reused one theme, angle and verdict for every story. Two more issues contributed: duplicate stories with the same URL were not deduped before Top selection, and Dwarkesh's YouTube channelId pointed to DocoBase, letting a non-AI video into the brief.
+- **Story-specific fallback**: `mock_creator_pack`, `mock_taste_memo`, `mock_agenda_pack` and `plan_actions` now derive themes, angles, evidence, counterpoints and experiments from each story's title, summary and source.
+- **Frontend guardrails**: creator board, taste memo and theme radar dedupe by URL first; archived briefs with repeated angles are replaced by story-specific fallback copy instead of the old fixed sentences.
+- **AI detection fix**: `has_ai_signal` is token-aware, so “Britain” no longer matches “ai”; the Dwarkesh channel is now the AI interview feed.
+- **Visible fallback notice**: the brief page now tells the reader when `mock-editor` was used because the LLM call failed.
+
+Git tag: `v0.7.2`.
 
 ## What's Fixed in 0.7.1: Clip Candidate Coverage
 

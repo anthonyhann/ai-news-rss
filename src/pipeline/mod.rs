@@ -260,7 +260,10 @@ impl Pipeline {
             let top = self
                 .store
                 .recent_brief_stories(40, self.cfg.pipeline.digest_score, 80.0)
-                .await?;
+                .await?
+                .into_iter()
+                .filter(story_has_ai_signal)
+                .collect::<Vec<_>>();
             let action_plan = self.plan_actions_or_fallback(&date, &top).await?;
             self.store.save_action_plan(&date, &action_plan).await?;
             self.write_actions_public(&action_plan)?;
@@ -316,7 +319,10 @@ impl Pipeline {
         let top = self
             .store
             .recent_brief_stories(40, self.cfg.pipeline.digest_score, 80.0)
-            .await?;
+            .await?
+            .into_iter()
+            .filter(story_has_ai_signal)
+            .collect::<Vec<_>>();
         let action_plan = self.plan_actions_or_fallback(&date, &top).await?;
         self.store.save_action_plan(&date, &action_plan).await?;
         self.write_actions_public(&action_plan)?;
@@ -560,7 +566,13 @@ impl Pipeline {
     pub async fn export(&self, run: &RunStats) -> Result<()> {
         let public_dir = self.cfg.public_dir();
         tokio::fs::create_dir_all(&public_dir).await?;
-        let items = self.store.recent_stories(500, 0.0).await?;
+        let items = self
+            .store
+            .recent_stories(500, 0.0)
+            .await?
+            .into_iter()
+            .filter(story_has_ai_signal)
+            .collect::<Vec<_>>();
         let sources = self.store.source_health(500).await?;
         let deals = self
             .store
@@ -931,11 +943,10 @@ fn fill_story_from_score(story: &mut Story, score: &Score) {
         }
     }
     if story.why_it_matters.is_empty() {
-        story.why_it_matters = "这条消息可能影响你正在用的 AI 工具、价格或工作方式。".into();
+        story.why_it_matters = fallback_why_it_matters(story, true);
     }
     if story.why_it_matters_en.is_empty() {
-        story.why_it_matters_en =
-            "This may change the AI tools, prices or workflows you already use.".into();
+        story.why_it_matters_en = fallback_why_it_matters(story, false);
     }
     if story.summary_zh.is_empty() {
         story.summary_zh = story.title_zh.clone();
@@ -945,6 +956,77 @@ fn fill_story_from_score(story: &mut Story, score: &Score) {
     }
     apply_story_priority(story);
     story.status = "scored".into();
+}
+
+fn fallback_why_it_matters(story: &Story, zh: bool) -> String {
+    let title = if zh {
+        let value = if story.title_zh.trim().is_empty() {
+            story.title_en.trim()
+        } else {
+            story.title_zh.trim()
+        };
+        value.chars().take(48).collect::<String>()
+    } else {
+        let value = if story.title_en.trim().is_empty() {
+            story.title_zh.trim()
+        } else {
+            story.title_en.trim()
+        };
+        value.chars().take(72).collect::<String>()
+    };
+    let text = format!(
+        "{} {} {} {}",
+        story.title_zh, story.title_en, story.summary_zh, story.summary_en
+    )
+    .to_ascii_lowercase();
+    let has = |terms: &[&str]| terms.iter().any(|term| text.contains(term));
+    if zh {
+        if has(&["agent", "workflow", "智能体", "工作流"]) {
+            format!(
+                "「{title}」可能改变一段真实工作流：先看它替人接手了哪一步，以及哪一步仍要人工确认。"
+            )
+        } else if has(&["gpu", "inference", "latency", "vllm", "算力", "推理"]) {
+            format!(
+                "「{title}」会影响 AI 的速度或成本：重点看它让哪一段变快、变便宜，以及是否影响你的账单。"
+            )
+        } else if has(&["price", "pricing", "价格", "成本", "降价"]) {
+            format!(
+                "「{title}」可能改变使用成本：先算一笔自己的账，确认价格、配额和限制是否真的更划算。"
+            )
+        } else if has(&["model", "gpt", "claude", "gemini", "模型", "多模态"]) {
+            format!(
+                "「{title}」带来的是模型能力变化：先判断多出来的能力能不能改善你的一个真实任务。"
+            )
+        } else if has(&["release", "launch", "发布", "上线", "开源", "open source"]) {
+            format!("「{title}」是一次新发布：重点看它是否解决了旧用法里的时间、成本或可靠性问题。")
+        } else {
+            format!("「{title}」值得留意：先判断它会不会改变你正在用的工具、成本或工作方式。")
+        }
+    } else if has(&["agent", "workflow", "智能体", "工作流"]) {
+        format!(
+            "「{title}」 may change a real workflow. Find the step it takes over and the step that still needs human review."
+        )
+    } else if has(&["gpu", "inference", "latency", "vllm", "算力", "推理"]) {
+        format!(
+            "「{title}」 may affect AI speed or cost. Check which step gets faster or cheaper, and whether it changes your bill."
+        )
+    } else if has(&["price", "pricing", "价格", "成本", "降价"]) {
+        format!(
+            "「{title}」 may change the cost of use. Run your own numbers for price, quotas and limits."
+        )
+    } else if has(&["model", "gpt", "claude", "gemini", "模型", "多模态"]) {
+        format!(
+            "「{title}」 is a model-capability change. Check whether the extra capability improves one real task."
+        )
+    } else if has(&["release", "launch", "发布", "上线", "开源", "open source"]) {
+        format!(
+            "「{title}」 is a new release. Check whether it solves a real time, cost or reliability problem."
+        )
+    } else {
+        format!(
+            "Worth a look: 「{title}」. Decide whether it changes the tools, costs or workflows you already use."
+        )
+    }
 }
 
 fn apply_score_caps(story: &Story, score: &mut Score, cfg: &AppConfig) {
@@ -960,19 +1042,7 @@ fn apply_score_caps(story: &Story, score: &mut Score, cfg: &AppConfig) {
             .join(" ")
     )
     .to_ascii_lowercase();
-    let ai = [
-        "ai",
-        "llm",
-        "gpt",
-        "claude",
-        "gemini",
-        "agent",
-        "model",
-        "大模型",
-        "人工智能",
-    ]
-    .iter()
-    .any(|k| text.contains(k));
+    let ai = crate::llm::has_ai_signal(&text);
     let official = story.sources.iter().any(|s| s.tier == 1);
     let independent = story.sources.len() >= 2;
     let mut cap: f64 = 100.0;
@@ -989,6 +1059,23 @@ fn apply_score_caps(story: &Story, score: &mut Score, cfg: &AppConfig) {
         cap = cap.min(89.0);
     }
     score.total = score.total.min(cap).clamp(0.0, 100.0);
+}
+
+fn story_has_ai_signal(story: &Story) -> bool {
+    let text = format!(
+        "{} {} {} {} {}",
+        story.title_zh,
+        story.title_en,
+        story.summary_zh,
+        story.summary_en,
+        story
+            .sources
+            .iter()
+            .map(|source| format!("{} {}", source.source_name, source.excerpt))
+            .collect::<Vec<_>>()
+            .join(" ")
+    );
+    crate::llm::has_ai_signal(&text)
 }
 
 fn load_fixtures(path: impl AsRef<Path>) -> Result<Vec<RawItem>> {
@@ -1076,6 +1163,20 @@ mod tests {
         story.summary_en = "A new browser CSS reset.".into();
         story.sources[0].title = "A frontend CSS reset".into();
         story.sources[0].excerpt = "A new browser CSS reset.".into();
+        let mut score = high_score();
+        apply_score_caps(&story, &mut score, &AppConfig::default());
+        assert!(score.total <= 59.0);
+    }
+
+    #[test]
+    fn ai_substring_does_not_bypass_non_ai_cap() {
+        let mut story = story_with_url("https://example.com/video", 3);
+        story.title_zh = "Life In Medieval Britain".into();
+        story.title_en = "Life In Medieval Britain".into();
+        story.summary_zh = "History of Britain.".into();
+        story.summary_en = "History of Britain.".into();
+        story.sources[0].title = story.title_en.clone();
+        story.sources[0].excerpt = story.summary_en.clone();
         let mut score = high_score();
         apply_score_caps(&story, &mut score, &AppConfig::default());
         assert!(score.total <= 59.0);

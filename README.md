@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml/badge.svg)](https://github.com/anthonyhann/ai-news-rss/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.7.1-cd6f49.svg)](Cargo.toml)
+[![Version](https://img.shields.io/badge/version-0.7.2-cd6f49.svg)](Cargo.toml)
 [![Rust](https://img.shields.io/badge/Rust-1.98.1-orange.svg)](rust-toolchain.toml)
 [![React](https://img.shields.io/badge/React-19-149eca.svg)](web/package.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -15,6 +15,16 @@ Po Radar 是一个自托管的 AI 情报台，由原创陪伴角色 **Po** 担�
 > 第一次部署建议直接阅读 [配置 SOP](#配置-sop)，按顺序完成密钥、信源、验收和排障。
 
 ![Po Radar dashboard](docs/assets/dashboard.png)
+
+## 0.7.2 简报重复内容修复
+
+- **根因定位**：线上最近几份简报的 `model` 为 `mock-editor`，说明真实大模型没有成功生成，系统走了确定性降级模板；旧模板把同一个主题、角度和判断套给所有故事。另有两个独立问题：同一 URL 的重复 story 没有在 Top 选择层去重；Dwarkesh 的 YouTube channelId 错配到 DocoBase，非 AI 视频进入候选。
+- **降级不再复制粘贴**：`mock_creator_pack`、`mock_taste_memo`、`mock_agenda_pack` 和 `plan_actions` 现在从当天标题、摘要和主题派生，逐故事生成不同的切口、证据、反证和行动实验。
+- **前端兜底同样去重**：创作板、品味判断、主题雷达都会先按 URL 去重；旧归档中检测到重复角度时会用按当天故事生成的新兜底，而不是固定句子。
+- **AI 判定修正**：`has_ai_signal` 改为词级匹配，`Britain` 不再因为包含 `ai` 被当成 AI 内容；Dwarkesh 频道已修正为 AI 访谈频道。
+- **透明提示**：当简报仍由 `mock-editor` 生成时，页面会明确提示“大模型调用失败，当前使用降级模板”，避免误以为是真实主编效果。
+
+对应 Git tag：`v0.7.2`。
 
 ## 0.7.1 云端切片候选修复
 

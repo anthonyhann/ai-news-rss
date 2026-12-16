@@ -16,7 +16,7 @@ sources:
   - id: yt-dwarkesh
     kind: youtube
     name: Dwarkesh Patel
-    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCX1v-zaMxcg4OAaLs7GAT8g
+    url: https://www.youtube.com/feeds/videos.xml?channel_id=UCZa18YV7qayTh-MRIrBhDpA
     tier: 1
     lang: en
     category: interview

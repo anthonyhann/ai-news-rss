@@ -682,6 +682,16 @@ a:hover {
   animation: page-in 260ms ease both;
 }
 
+.brief-model-note {
+  padding: 12px 16px;
+  border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--line));
+  border-radius: var(--radius-sm);
+  background: var(--surface-butter);
+  color: var(--ink-soft);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
 .section-head {
   display: flex;
   flex-direction: column;

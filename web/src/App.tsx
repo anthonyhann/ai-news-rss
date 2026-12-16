@@ -688,20 +688,36 @@ function Briefs(props: {
       selected.creator_pack && hasVariedCreatorAngles(selected.creator_pack)
         ? selected.creator_pack
         : fallbackCreatorPack(selected);
-    const tasteMemo = selected.taste_memo ?? fallbackTasteMemo(selected, creatorPack);
-    const agendaPack = selected.agenda_pack ?? fallbackAgendaPack(selected);
+    const tasteMemo =
+      selected.taste_memo && hasVariedTasteBets(selected.taste_memo)
+        ? selected.taste_memo
+        : fallbackTasteMemo(selected, creatorPack);
+    const agendaPack =
+      selected.agenda_pack && hasVariedAgendaPack(selected.agenda_pack)
+        ? selected.agenda_pack
+        : fallbackAgendaPack(selected);
     const opportunityPack = selected.opportunity_pack ?? fallbackOpportunityPack(selected);
     const showActionPlan =
       !!selected.action_plan &&
       (briefLanguage === "zh" ||
         Boolean(selected.action_plan.top_action?.title_en) ||
         Boolean(selected.action_plan.summary_en));
+    const usedFallback = selected.model.toLowerCase().includes("mock");
+    const displaySections = dedupeBriefSections(selected.sections);
     return (
       <div className="page-stack">
         <div className="brief-toolbar">
           <button className="soft-button" onClick={onClose}>← {t("返回简报", "Back to briefs")}</button>
           <span>{selected.date} · {briefSlot(selected.slot, briefLanguage)} · {selected.lang.toUpperCase()}</span>
         </div>
+        {usedFallback && (
+          <div className="brief-model-note" role="status">
+            {t(
+              "本轮大模型调用失败，当前简报使用确定性降级模板；各卡片已按当天故事生成不同切口，但深度会弱于真实主编。检查 GitHub Actions 的 LLM Secrets 与端点可达性后可恢复。",
+              "The LLM call failed for this run, so this brief uses the deterministic fallback. Cards now vary by story, but depth is lower than a live editor. Check Actions LLM secrets and endpoint reachability to restore it.",
+            )}
+          </div>
+        )}
         <article className="brief-paper">
           <div className="brief-paper-head">
             <div>
@@ -721,7 +737,7 @@ function Briefs(props: {
             <CreatorBoard pack={creatorPack} lang={briefLanguage} t={t} />
           )}
           <TasteMemoBoard memo={tasteMemo} lang={briefLanguage} t={t} />
-          {selected.sections.map((section) => (
+          {displaySections.map((section) => (
             <section className="brief-section" key={section.title_en}>
               <h3>{briefLanguage === "zh" ? section.title_zh : section.title_en}</h3>
               {section.items.map((item) => (
@@ -1240,7 +1256,7 @@ function AgendaBoard({ pack, lang, t }: { pack: AgendaPack; lang: Lang; t: (zh: 
 
 function fallbackAgendaPack(brief: Brief): AgendaPack {
   const seen = new Set<string>();
-  const signals = [...brief.top_signals, ...brief.sections.flatMap((section) => section.items)]
+  const signals = uniqueBriefSignals([...brief.top_signals, ...brief.sections.flatMap((section) => section.items)])
     .filter((item) => {
       if (seen.has(item.story_id)) return false;
       seen.add(item.story_id);
@@ -1248,21 +1264,25 @@ function fallbackAgendaPack(brief: Brief): AgendaPack {
     })
     .sort((a, b) => b.score - a.score)
     .slice(0, 3);
+  const leadZh = signals[0]?.title_zh || signals[0]?.title_en || "今天的高信号";
+  const leadEn = signals[0]?.title_en || signals[0]?.title_zh || "today's highest-signal story";
   const bets = signals.map((item, index) => {
     const profile = fallbackCreatorAngle(item);
+    const titleZh = item.title_zh || item.title_en;
+    const titleEn = item.title_en || item.title_zh;
     return {
       id: item.story_id,
       story_ids: [item.story_id],
       title_zh: item.title_zh,
       title_en: item.title_en,
-      question_zh: "这件事真正改变了谁的工作？",
-      question_en: "Whose work does this actually change?",
+      question_zh: `围绕「${titleZh}」，这件事真正改变了谁的工作？`,
+      question_en: `Around "${titleEn}", whose work does this actually change?`,
       thesis_zh: item.why_it_matters || item.summary_zh,
       thesis_en: item.why_it_matters_en || item.summary_en,
-      why_now_zh: "它已经出现在今天的信号里，值得用一期内容把它从新闻变成判断。",
-      why_now_en: "It is already in today's signals; turn it from news into judgment in one piece.",
-      impact_zh: "对我们的影响：不要只转述发布，要把真实工作流、限制和成本放进同一个问题。",
-      impact_en: "For us: put real workflow, limitations and cost into the same question instead of recapping the launch.",
+      why_now_zh: `「${titleZh}」已经出现在今天的信号里；现在写，才能比发布会通稿更早给出判断。`,
+      why_now_en: `"${titleEn}" is already in today's signals; publish now to get ahead of launch coverage with a judgment.`,
+      impact_zh: `对我们的影响：把「${titleZh}」翻译成一个具体工作流问题，写清成本、限制和验证方式。`,
+      impact_en: `For us: turn "${titleEn}" into one concrete workflow question with cost, limits and a verification step.`,
       angle_zh: profile.angle_zh,
       angle_en: profile.angle_en,
       proof_zh: profile.evidence_zh,
@@ -1288,10 +1308,10 @@ function fallbackAgendaPack(brief: Brief): AgendaPack {
   return {
     date: brief.date,
     window_days: 30,
-    theme_zh: "AI 行业的叙事正在从发布会转向真实使用与取舍",
-    theme_en: "The AI narrative is shifting from launches to real usage and trade-offs",
-    thesis_zh: "过去 30 天的高信号更关心成本、限制和真实工作流，而不只是又发布了什么。",
-    thesis_en: "The useful signals of the past 30 days are about cost, limits and real workflows, not just another launch.",
+    theme_zh: `从「${leadZh}」看：AI 的叙事正在从发布会转向真实使用与取舍`,
+    theme_en: `From "${leadEn}": the AI narrative is shifting from launches to real usage and trade-offs`,
+    thesis_zh: `今天的高信号更关心「${leadZh}」背后的成本、限制和真实工作流，而不只是又发布了什么。`,
+    thesis_en: `Today's highest signals care about the cost, limits and real workflows behind "${leadEn}", not just another launch.`,
     narrative_zh: "优先看一手采访与长视频，再用社区、市场和研究信号交叉验证。",
     narrative_en: "Start with first-party interviews and long-form video, then cross-check with community, market and research signals.",
     consensus_zh: "竞争点从“能不能做”转向“谁能让它稳定、便宜地跑起来”。",
@@ -1624,9 +1644,54 @@ function offerExpiryCopy(evidence: string, lang: Lang) {
     : "No explicit deadline is stated in the source; check the official page before claiming.";
 }
 
+type BriefSignalLike = {
+  story_id?: string;
+  url?: string;
+  title_zh?: string;
+  title_en?: string;
+  sources?: Array<{ url?: string }>;
+};
+
+function uniqueBriefSignals<T extends BriefSignalLike>(items: T[]): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const key = (
+      item.url ||
+      item.sources?.[0]?.url ||
+      `${item.title_zh ?? ""}|${item.title_en ?? ""}|${item.story_id ?? ""}`
+    )
+      .trim()
+      .toLowerCase();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function dedupeBriefSections(sections: Brief["sections"]): Brief["sections"] {
+  const seen = new Set<string>();
+  return sections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => {
+        const key = (
+          item.url ||
+          item.sources?.[0]?.url ||
+          `${item.title_zh}|${item.title_en}|${item.story_id}`
+        )
+          .trim()
+          .toLowerCase();
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      }),
+    }))
+    .filter((section) => section.items.length > 0);
+}
+
 function fallbackCreatorPack(brief: Brief): CreatorPack {
   const seen = new Set<string>();
-  const signals = [...brief.top_signals, ...brief.sections.flatMap((section) => section.items)]
+  const signals = uniqueBriefSignals([...brief.top_signals, ...brief.sections.flatMap((section) => section.items)])
     .filter((item) => {
       if (seen.has(item.story_id)) return false;
       seen.add(item.story_id);
@@ -1634,11 +1699,14 @@ function fallbackCreatorPack(brief: Brief): CreatorPack {
     })
     .sort((a, b) => b.score - a.score)
     .slice(0, 3);
+  const lead = signals[0];
+  const leadZh = lead?.title_zh || lead?.title_en || "今天的高信号";
+  const leadEn = lead?.title_en || lead?.title_zh || "today's highest-signal story";
   return {
-    daily_theme_zh: "今天值得写的不是新闻本身，而是它会不会改变普通人的 AI 工作流。",
-    daily_theme_en: "The story worth telling is not the launch itself, but whether it changes a normal AI workflow.",
-    audience_tension_zh: "读者想知道：这次更新到底能省时间、少犯错，还是只是发布会的热闹？",
-    audience_tension_en: "Readers want to know whether this saves time and mistakes, or is just launch-day noise.",
+    daily_theme_zh: `今天值得写的不是「${leadZh}」这条新闻本身，而是它会不会改变普通人的一个真实 AI 工作流。`,
+    daily_theme_en: `The story worth telling is not the headline "${leadEn}" itself, but whether it changes one real AI workflow.`,
+    audience_tension_zh: `读者想知道：围绕「${leadZh}」的变化到底能省时间、少犯错，还是只是发布会的热闹？`,
+    audience_tension_en: `Readers want to know whether the change around "${leadEn}" saves time and mistakes, or is just launch-day noise.`,
     angles: signals.map((item) => ({
       story_id: item.story_id,
       title_zh: item.title_zh,
@@ -1650,13 +1718,18 @@ function fallbackCreatorPack(brief: Brief): CreatorPack {
 }
 
 function fallbackTasteMemo(brief: Brief, creatorPack: CreatorPack): TasteMemo {
-  const signals = [...brief.top_signals, ...brief.sections.flatMap((section) => section.items)];
+  const signals = uniqueBriefSignals([...brief.top_signals, ...brief.sections.flatMap((section) => section.items)]);
+  const leadZh = signals[0]?.title_zh || signals[0]?.title_en || "今天的高信号";
   const bets = creatorPack.angles.slice(0, 3).map((angle) => ({
     story_id: angle.story_id,
     title_zh: angle.title_zh,
     title_en: angle.title_en,
-    verdict_zh: "值得做，但先补自己的考场",
-    verdict_en: "Worth doing, but add your own test first",
+    verdict_zh: (signals.find((item) => item.story_id === angle.story_id)?.score ?? 0) >= 85
+      ? "值得下注，先做一个最小实测"
+      : "值得做，但先补自己的考场",
+    verdict_en: (signals.find((item) => item.story_id === angle.story_id)?.score ?? 0) >= 85
+      ? "Worth a bet with one small test first"
+      : "Worth doing, but add your own test first",
     why_zh: angle.angle_zh,
     why_en: angle.angle_en,
     proof_zh: angle.evidence_zh,
@@ -1666,7 +1739,7 @@ function fallbackTasteMemo(brief: Brief, creatorPack: CreatorPack): TasteMemo {
   }));
   return {
     summary_zh: signals.length
-      ? "今天值得下注的，不是多知道一条发布，而是能用真实任务证明、并能被下一次修正的判断。"
+      ? `今天值得下注的不是「${leadZh}」这条发布本身，而是它能否被一个真实任务证明，并沉淀为可复用的方法。`
       : "今天没有足够素材，不为了更新而更新。",
     summary_en: signals.length
       ? "The bet today is not another launch headline, but a judgment that can be proved with a real task and corrected later."
@@ -1699,7 +1772,58 @@ function hasVariedCreatorAngles(pack: CreatorPack) {
   return signatures.size === pack.angles.length;
 }
 
+function hasVariedTasteBets(memo: TasteMemo) {
+  if (memo.bets.length < 2) return true;
+  const signatures = new Set(
+    memo.bets.map((bet) =>
+      `${bet.why_zh.trim()}|${bet.proof_zh.trim()}|${bet.caveat_zh.trim()}`,
+    ),
+  );
+  return signatures.size === memo.bets.length;
+}
+
+function hasVariedAgendaPack(pack: AgendaPack) {
+  if (pack.bets.length < 2) return true;
+  const betSignatures = new Set(
+    pack.bets.map((bet) =>
+      `${bet.question_zh.trim()}|${bet.why_now_zh.trim()}|${bet.impact_zh.trim()}`,
+    ),
+  );
+  const leaderUrls = pack.leader_signals
+    .map((signal) => signal.source_url.trim())
+    .filter(Boolean);
+  return (
+    betSignatures.size === pack.bets.length &&
+    new Set(leaderUrls).size === leaderUrls.length
+  );
+}
+
 function fallbackCreatorAngle(item: Brief["sections"][number]["items"][number]) {
+  const base = fallbackCreatorAngleBase(item);
+  const titleZh = item.title_zh || item.title_en || "这条信号";
+  const titleEn = item.title_en || item.title_zh || "this signal";
+  const summaryZh = item.summary_zh && item.summary_zh !== item.title_zh
+    ? cleanReportText(item.summary_zh).slice(0, 64)
+    : "";
+  const summaryEn = item.summary_en && item.summary_en !== item.title_en
+    ? cleanReportText(item.summary_en).slice(0, 84)
+    : "";
+  const sourceName = item.sources?.[0]?.source_name || "";
+  return {
+    hook_zh: base.hook_zh,
+    hook_en: base.hook_en,
+    angle_zh: `${base.angle_zh} 具体切口：围绕「${titleZh}」${summaryZh ? `里的“${summaryZh}”` : ""}，只保留能被原文和一次实测验证的变化。`,
+    angle_en: `${base.angle_en} Story focus: ${titleEn}${summaryEn ? ` — ${summaryEn}` : ""}.`,
+    format_zh: base.format_zh,
+    format_en: base.format_en,
+    evidence_zh: `${base.evidence_zh}${sourceName ? ` 核对来源：${sourceName} 的原文、时间、限制和适用条件。` : ""}`,
+    evidence_en: `${base.evidence_en}${sourceName ? ` Verify ${sourceName}: wording, date, limits and applicability.` : ""}`,
+    counterpoint_zh: `${base.counterpoint_zh} 先针对「${titleZh}」做一次最小验证。`,
+    counterpoint_en: `${base.counterpoint_en} Run one small test on "${titleEn}" first.`,
+  };
+}
+
+function fallbackCreatorAngleBase(item: Brief["sections"][number]["items"][number]) {
   const text = `${item.title_zh} ${item.title_en} ${item.summary_zh} ${item.summary_en}`.toLowerCase();
   const has = (terms: string[]) => terms.some((term) => text.includes(term));
   if (has(["voice", "clone", "polly", "audio", "语音", "声音", "克隆"])) {
